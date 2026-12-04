@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>АРМ оператора стенда испытаний ТМС</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.35 system-ui,"Segoe UI",Arial,sans-serif;background:#eef1f4;color:#1b2430}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid #e67700;outline-offset:2px}
+header{background:#1f3347;color:#fff;display:flex;align-items:center;gap:16px;padding:8px 14px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+nav{display:flex;gap:4px}
+nav button{background:#35506b;color:#fff;border:0;padding:8px 16px;border-radius:4px;cursor:pointer}
+nav button[aria-selected=true]{background:#fff;color:#1f3347;font-weight:700}
+main{padding:10px 14px}
+section,.box{background:#fff;border:1px solid #cfd6de;border-radius:6px;padding:10px;margin-bottom:10px}
+h2{font-size:15px;margin:0 0 8px}
+h3{font-size:14px;margin:0 0 6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+label{display:inline-flex;gap:5px;align-items:center;margin-right:12px}
+input[type=text],input[type=date],input[type=number],select{padding:4px 6px;border:1px solid #9aa7b4;border-radius:3px;background:#fff}
+input[type=number]{width:70px}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #d3d9e0;padding:4px 6px;text-align:left;font-size:13px}
+th{background:#e8edf2}
+.btn{background:#2563a8;color:#fff;border:0;padding:8px 16px;border-radius:4px;cursor:pointer}
+.btn.d{background:#b3261e}
+.btn.s{background:#5b6b7b}
+.btn:disabled{background:#b8c0c8;cursor:not-allowed}
+.big{font-size:16px;padding:10px 28px;background:#1e7a3c}
+.err{color:#9b1c14;font-weight:600}
+.okc{color:#1e6b36}
+.bar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.bar b{display:block;font-size:11px;color:#5b6b7b;font-weight:600}
+.bar div{min-width:90px}
+#alarm{background:#b3261e;color:#fff;padding:6px 10px;border-radius:4px;margin-top:8px;font-weight:700}
+#alarm:empty{display:none}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.card{text-align:left;background:#fff;border:2px solid #c3ccd5;border-radius:6px;padding:6px;cursor:pointer;min-width:0}
+.card.sel{border-color:#2563a8;background:#eef5fd}
+.card.cur{box-shadow:0 0 0 2px #e67700}
+.card .t{display:flex;justify-content:space-between;font-weight:700}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin:4px 0}
+.bd{font-size:11px;padding:1px 3px;border-radius:3px;border:1px solid;white-space:nowrap}
+.st-wait,.st-na{background:#f1f3f5;border-color:#aab3bc;color:#47525d}
+.st-run{background:#fff3d6;border-color:#d98e00;color:#6b4500}
+.st-ok{background:#dff3e4;border-color:#2f8a4a;color:#14522a}
+.st-fail{background:#fde1df;border-color:#c0352b;color:#7c1610}
+.st-skip{background:#e8e0f5;border-color:#7a5cb5;color:#3f2a73}
+.act{font-size:12px;color:#37424d;min-height:30px}
+.vd{font-weight:700;font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.chip{padding:3px 9px;border-radius:12px;border:1px solid #9aa7b4;background:#f1f3f5;font-size:12px}
+.chip.cur{background:#fff3d6;border-color:#d98e00;font-weight:700}
+.chip.done{background:#dff3e4;border-color:#2f8a4a}
+.pb{height:12px;background:#dde3e9;border-radius:6px;overflow:hidden;margin:3px 0}
+.pb i{display:block;height:100%;background:#2563a8}
+.pb.y i{background:#d98e00}
+.warn{background:#fff3d6;border:1px solid #d98e00;padding:4px 8px;border-radius:4px;font-weight:600}
+.log{max-height:190px;overflow:auto;font:12px/1.4 Consolas,monospace;margin:0;padding:0;list-style:none}
+.log .e{color:#9b1c14;font-weight:700}.log .w{color:#7a5200}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9}
+.modal[hidden]{display:none}
+.modal div{background:#fff;padding:20px;border-radius:8px;max-width:460px;border:4px solid #b3261e}
+#toast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#1f3347;color:#fff;padding:8px 16px;border-radius:6px;z-index:10}
+#toast:empty{display:none}
+.vbig{font-size:18px;font-weight:700;padding:8px;border-radius:6px;text-align:center}
+.mono{font-family:Consolas,monospace}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:1fr 1fr}main{padding:6px}}
+</style>
+</head>
+<body>
+<header><h1>АРМ оператора стенда испытаний ТМС</h1>
+<nav role="tablist" aria-label="Режимы">
+<button role="tab" id="tb" aria-selected="true" onclick="tab('b')">Партия</button>
+<button role="tab" id="tr" aria-selected="false" onclick="tab('r')">Прогон</button>
+<button role="tab" id="tt" aria-selected="false" onclick="tab('t')">Отчёт</button></nav>
+<span id="hs" style="margin-left:auto">Состояние: не запущено</span></header>
+<main>
+<div id="vb"></div>
+<div id="vr" hidden>
+ <section><div class="bar" id="top"></div>
+  <div style="margin-top:8px"><button class="btn s" id="bp" onclick="pause()">Пауза</button> <button class="btn d" id="bs" onclick="stop()">Стоп</button> <span class="mono" style="font-size:12px">Ускорение: 1 с = 1 мин</span></div>
+  <div id="alarm" role="alert"></div></section>
+ <div class="g2" style="grid-template-columns:1.5fr 1fr;align-items:start">
+  <div>
+   <section><h2>Изделия (клик — подробности)</h2><div class="cards" id="cards"></div></section>
+   <section><h2>Таймлайн этапов</h2><div id="tl"></div></section>
+   <section><h2>Подробности изделия</h2><div id="det"></div></section>
+   <section><h2>Журнал событий</h2><ul class="log" id="log"></ul></section>
+  </div>
+  <div>
+   <section><h2>Давление</h2><div id="pp"></div><button class="btn" id="cp" onclick="confirmPt()" disabled>Подтвердить точку</button></section>
+   <section><h2>Изоляция</h2><div id="pi"></div></section>
+   <section><h2>Вибрация</h2><div id="pv"></div></section>
+   <section><h2>Проверка связи при помехах</h2><div id="pc"></div></section>
+   <section><h2>Очередь релейной матрицы</h2><div id="pm"></div></section>
+  </div>
+ </div>
+</div>
+<div id="vt" hidden></div>
+</main>
+<div class="modal" id="hv" hidden role="dialog" aria-modal="true" aria-labelledby="hvt"><div>
+<h2 id="hvt" class="err">⚠ ВЫСОКОЕ НАПРЯЖЕНИЕ 5000 В</h2>
+<p>Перед проверкой изоляции мегаомметр подаёт 5000 В. Убедитесь, что термокамера закрыта, персонал вне зоны, никто не касается изделий и проводов.</p>
+<button class="btn" id="hvo" onclick="hvOk()">Подтверждаю, начать</button> <button class="btn s" id="hvc" onclick="hvNo()">Отмена</button></div></div>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const fm=(n,d=1)=>n.toFixed(d).replace('.',',');
+const nz=(a,b,c)=>{let x=Math.sin(a*12.9898+b*78.233+c*37.719)*43758.5453;return(x-Math.floor(x))*2-1};
+const TN={iso:'Изоляция',tmp:'Температура',prs:'Давление',vib:'Вибрация',com:'Связь',heat:'Выход на режим'};
+const CK=[['tmp','Т','Температура'],['vib','В','Вибрация'],['prs','Д','Давление'],['iso','И','Изоляция']];
+const SL={wait:'ЖДЁТ',run:'ИДЁТ',ok:'ОК',fail:'БРАК',skip:'ПРОП',na:'—'};
+const S={tab:'b',b:{no:'П-24-017',date:'2026-12-04',op:'Иванов А. С.'},
+sl:Array.from({length:10},(_,i)=>({type:i%2?'ТМС-2':'ТМС-1',sn:'24-'+String(i+1).padStart(4,'0'),pn:1.6,tn:100,blk:'Б'+(i<5?1:2)+' / К'+(i%5+1)})),
+rec:{iso:1,tmp:1,prs:1,vib:1,com:1,T:{20:1,75:1,100:1},vd:1,cm:5},tol:{p:.5,t:2,i:20},rdy:'не проверялась',err:[]};
+let R=fresh(),hvAct=null;
+function fresh(){return{st:'idle',tasks:[],ti:0,fur:20,set:20,min:0,log:[],res:[],conf:false,wait:false,sel:0,lost:{},alarm:'',cm:{pk:0,loss:0,crc:0,ok:null},rd:null,vf:null,cT:20,iv:null}}
+const temps=()=>[20,75,100].filter(T=>S.rec.T[T]);
+const pts=()=>[.25,.5,.75,1,1.25].map(k=>+(S.sl[0].pn*k).toFixed(2));
+const clk=m=>{m=Math.floor(m)+480;return pad(Math.floor(m/60)%24)+':'+pad(m%60)};
+const dur=m=>Math.floor(m/60)+' ч '+pad(Math.floor(m%60))+' мин';
+function toast(m){const t=$('toast');t.textContent=m;clearTimeout(t._t);t._t=setTimeout(()=>t.textContent='',4000)}
+function H(el,h){if(el._h===h)return;const id=document.activeElement&&document.activeElement.id;el.innerHTML=h;el._h=h;if(id){const n=$(id);if(n&&el.contains(n))n.focus()}}
+function tab(t){S.tab=t;['b','r','t'].forEach(k=>{$('v'+k).hidden=k!==t;$('t'+k).setAttribute('aria-selected',k===t)});render()}
+function lg(m,l,d){R.log.unshift({t:clk(R.min),m,l:l||'',d})}
+function tohm(v){return v>=1e6?fm(v/1e6,2)+' ТОм':v>=1e3?fm(v/1e3,0)+' ГОм':fm(v,0)+' МОм'}
+function sl(i,k,v){S.sl[i][k]=(k==='pn'||k==='tn')?+v:v;if(k==='pn'||k==='tn')render();}
+function setr(k,v){S.rec[k]=v;render()}
+function setT(T,v){S.rec.T[T]=v?1:0;render()}
+function errs(){const e=[],r=S.rec;
+if(!(r.iso||r.tmp||r.prs||r.vib||r.com))e.push('Не выбрано ни одной проверки.');
+if(!temps().length)e.push('Не выбрано ни одной температуры испытаний.');
+const u=new Set(S.sl.map(s=>s.pn+'|'+s.tn));
+if(u.size>1)e.push('Партия неоднородна: в одну партию нельзя ставить изделия с разными номиналами по давлению и температуре.');
+if(S.sl.some(s=>!s.sn.trim()))e.push('Не у всех изделий указан серийный номер.');
+if(new Set(S.sl.map(s=>s.sn)).size<10)e.push('Серийные номера повторяются.');
+if(r.vib&&!r.T[20])e.push('Вибрация выполняется только при 20 °C: включите температуру 20 °C или снимите вибрацию.');
+return e}
+function vBatch(){const e=errs(),r=S.rec,het=new Set(S.sl.map(s=>s.pn+'|'+s.tn)).size>1;
+const rd=[['Блоки Modbus RS-485 (Б1, Б2) на связи','ОК'],['Релейная матрица свободна','ОК'],['Термокамера готова, 20,0 °C','ОК'],['Мегаомметр 5000 В, предел 2 ТОм','ОК'],['Эталонный датчик давления / виброметр','ОК']];
+let h=`<section><h2>Партия</h2>
+<label>Номер <input type="text" id="bn" value="${S.b.no}" onchange="S.b.no=this.value"></label>
+<label>Дата <input type="date" id="bd" value="${S.b.date}" onchange="S.b.date=this.value"></label>
+<label>Оператор <input type="text" id="bo" value="${S.b.op}" onchange="S.b.op=this.value"></label></section>
+<section><h2>Слоты (10 изделий в термокамере)</h2>
+<table><tr><th>Слот</th><th>Тип</th><th>Серийный №</th><th>Номинал, МПа</th><th>Номинал, °C</th><th>Блок / канал</th><th>Статус</th></tr>`;
+S.sl.forEach((s,i)=>{h+=`<tr><td>${i+1}</td><td><select id="st${i}" aria-label="Тип слот ${i+1}" onchange="sl(${i},'type',this.value)">${['ТМС-1','ТМС-2'].map(t=>`<option${t===s.type?' selected':''}>${t}</option>`).join('')}</select></td>
+<td><input type="text" id="ss${i}" aria-label="Серийный номер слот ${i+1}" value="${s.sn}" size="9" onchange="sl(${i},'sn',this.value)"></td>
+<td><select id="sp${i}" aria-label="Номинал давления слот ${i+1}" onchange="sl(${i},'pn',this.value)">${[1,1.6,2.5].map(p=>`<option value="${p}"${p===s.pn?' selected':''}>${fm(p)}</option>`).join('')}</select></td>
+<td><select id="sn${i}" aria-label="Номинал температуры слот ${i+1}" onchange="sl(${i},'tn',this.value)">${[100,125].map(p=>`<option${p===s.tn?' selected':''}>${p}</option>`).join('')}</select></td>
+<td>${s.blk}</td><td>${het&&(s.pn!==S.sl[0].pn||s.tn!==S.sl[0].tn)?'<span class="err">✖ не совпадает</span>':'<span class="okc">✔ готов</span>'}</td></tr>`});
+h+=`</table><p class="${het?'err':'okc'}">${het?'✖ Партия неоднородна — запуск запрещён.':'✔ Партия однородна: номинал '+fm(S.sl[0].pn)+' МПа, '+S.sl[0].tn+' °C.'}</p></section>
+<div class="g2"><section><h2>Рецепт</h2><p><b>Проверки:</b><br>
+${[['tmp','Температура'],['vib','Вибрация'],['prs','Давление'],['iso','Изоляция'],['com','Связь при помехах']].map(([k,n])=>`<label><input type="checkbox" id="r${k}" ${r[k]?'checked':''} onchange="setr('${k}',this.checked?1:0)"> ${n}</label>`).join('')}</p>
+<p><b>Температуры, °C:</b><br>${[20,75,100].map(T=>`<label><input type="checkbox" id="rT${T}" ${r.T[T]?'checked':''} onchange="setT(${T},this.checked)"> ${T}</label>`).join('')}</p>
+<p><b>Точки давления (номинал ${fm(S.sl[0].pn)} МПа):</b> <span class="mono">${pts().map(p=>fm(p,2)).join(' / ')}</span> МПа, на каждой из выбранных температур. Ручной режим: оператор ставит давление и подтверждает точку.</p>
+<p><label>Изделие для вибрации <select id="rvd" onchange="setr('vd',+this.value)">${S.sl.map((s,i)=>`<option value="${i}"${i===r.vd?' selected':''}>Слот ${i+1} (${s.sn})</option>`).join('')}</select></label>
+<label>Связь, мин <input type="number" id="rcm" min="1" max="30" value="${r.cm}" onchange="setr('cm',Math.max(1,+this.value||5))"></label></p></section>
+<section><h2>Проверка готовности</h2><table>${rd.map(x=>`<tr><td>${x[0]}</td><td class="okc">✔ ${x[1]}</td></tr>`).join('')}</table>
+<p><button class="btn s" id="rch" onclick="S.rdy='сейчас, '+clk(0).replace(/.*/,new Date().toTimeString().slice(0,5));toast('Готовность проверена: всё в норме');render()">Перепроверить</button> Проверка: ${S.rdy}</p>
+<h3>Настройки: допуски</h3>
+<label>Давление, ± % <input type="number" id="tp" step="0.1" min="0.1" value="${S.tol.p}" onchange="S.tol.p=+this.value||.5"></label><br>
+<label>Температура, ± °C <input type="number" id="tt2" step="0.5" min="0.5" value="${S.tol.t}" onchange="S.tol.t=+this.value||2"></label><br>
+<label>Изоляция, не менее МОм <input type="number" id="ti" min="1" value="${S.tol.i}" onchange="S.tol.i=+this.value||20"></label>
+<p style="font-size:12px;margin:4px 0 0">Давление — из паспорта (по умолчанию ±0,5 %). Вибрация — только при 20 °C.</p></section></div>
+<section>${e.length?`<p class="err" role="alert">Запуск невозможен:</p><ul class="err">${e.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="okc">Ошибок конфигурации нет.</p>'}
+<button class="btn big" id="start" onclick="onStart()">▶ Старт</button> ${R.st==='run'||R.st==='pause'?'<span>Прогон уже идёт — перейдите на вкладку «Прогон».</span>':''}</section>`;
+H($('vb'),h)}
+function onStart(){if(R.st==='run'||R.st==='pause'){toast('Прогон уже идёт');return}
+const e=errs();if(e.length){toast('Запуск невозможен: '+e[0]);render();return}
+if(S.rec.iso){hvAct=document.activeElement;$('hv').hidden=false;$('hvc').focus()}else go()}
+function hvOk(){$('hv').hidden=true;lg('Оператор подтвердил работу с напряжением 5000 В','w');go()}
+function hvNo(){$('hv').hidden=true;toast('Запуск отменён');if(hvAct)hvAct.focus()}
+function go(){R=fresh();const r=S.rec,T=temps(),t=[];
+S.sl.forEach((s,d)=>{const o={};['iso','tmp','prs','vib'].forEach(k=>o[k]={st:(r[k]&&(k!=='vib'||d===r.vd))?'wait':'na',items:[],skip:0,notes:[]});R.res.push(o)});
+T.forEach(x=>{t.push({k:'heat',T:x});if(r.iso)S.sl.forEach((_,d)=>t.push({k:'iso',T:x,d}));if(r.tmp)S.sl.forEach((_,d)=>t.push({k:'tmp',T:x,d}));if(r.prs)pts().forEach((p,i)=>t.push({k:'prs',T:x,p,i}))});
+if(r.vib){if(T[T.length-1]!==20)t.push({k:'heat',T:20,cool:1});t.push({k:'vib',T:20,d:r.vd})}
+if(r.com)t.push({k:'com',T:20});
+R.tasks=t;R.st='run';R.cT=T[0]||20;lg('Старт партии '+S.b.no+', оператор '+S.b.op);
+lg('Рецепт: '+['tmp','vib','prs','iso','com'].filter(k=>r[k]).map(k=>TN[k]).join(', ')+'; температуры '+T.join('/')+' °C');
+tab('r')}
+function pause(){if(R.st==='run'){R.st='pause';lg('Пауза','w')}else if(R.st==='pause'){R.st='run';lg('Продолжение')}render()}
+function stop(){if(R.st!=='run'&&R.st!=='pause')return;R.st='stop';lg('СТОП: прогон остановлен оператором. Данные сохранены','e');R.wait=false;closeOut('прогон остановлен до выполнения проверки');render();toast('Прогон остановлен. Отчёт доступен.')}
+function closeOut(why){R.res.forEach(o=>CK.forEach(c=>{const q=o[c[0]];if(q.st==='wait'||q.st==='run'){q.st='skip';q.notes.push(why)}}))}
+function confirmPt(){if(!R.wait)return;R.conf=true;R.wait=false;lg('Оператор подтвердил точку давления','')}
+function upd(d,k){const q=R.res[d][k],n=temps().length,ex=k==='prs'?n*5:k==='vib'?1:n;
+if(q.items.some(x=>!x.ok))q.st='fail';else if(q.skip)q.st=q.items.length+q.skip>=ex?'skip':'run';else q.st=q.items.length>=ex?'ok':'run'}
+function begin(d,k){const q=R.res[d][k];if(q.st==='wait')q.st='run'}
+function step(){if(R.st!=='run')return;const t=R.tasks[R.ti];if(!t){fin();render();return}
+R.cT=t.T;R.min+=.2;if(t.n===undefined){t.n=0;R.mx=null}
+const i=R.ti,r=run(t);if(r!=='b'&&R.ti===i)t.n++;render()}
+function nx(){R.ti++}
+function run(t){const tol=S.tol;
+if(t.k==='heat'){if(t.n===0)lg(t.cool?'Охлаждение до 20 °C для вибростола':'Печь: уставка '+t.T+' °C');R.set=t.T;const df=t.T-R.fur,rt=df<0?1.2:.4;R.fur+=Math.sign(df)*Math.min(Math.abs(df),rt);
+if(Math.abs(t.T-R.fur)<.05){R.fur=t.T;t.s=(t.s||0)+1;if(t.s===1)lg('Печь вышла на '+t.T+' °C, выдержка');if(t.s>=10){lg('Печь стабильна: '+t.T+' °C');nx()}}return}
+if(t.k==='iso'){R.mx='iso';const d=t.d;
+if(t.n===0){if(R.lost[d]&&t.T===100){delete R.lost[d];lg('Слот '+(d+1)+': связь с блоком восстановлена','',d)}begin(d,'iso');t.to=(d===4&&t.T===75);lg('Изоляция '+t.T+' °C, слот '+(d+1)+': матрица занята, 5000 В','w',d)}
+if(t.to){if(t.n===2){const q=R.res[d].iso;q.skip++;q.notes.push('Таймаут блока Б1 при '+t.T+' °C — измерение пропущено');R.lost[d]=1;R.alarm='Слот '+(d+1)+': нет связи с блоком (таймаут Modbus)';lg('ТАЙМАУТ Modbus: слот '+(d+1)+', измерение изоляции пропущено','e',d);upd(d,'iso');nx()}return}
+R.iv=R.iv||{};R.iv.d=d;
+if(t.n===5){let v=(0.9+0.9*Math.abs(nz(d,t.T,1)))*1e6;if(d===6&&t.T===75)v=8;const ok=v>=tol.i;R.res[d].iso.items.push({T:t.T,v,ok});R.iv.v=v;R.iv.ok=ok;lg('Изоляция '+t.T+' °C, слот '+(d+1)+': '+tohm(v)+(ok?' — норма':' — НИЖЕ ДОПУСКА'),ok?'':'e',d);upd(d,'iso')}
+if(t.n>=7){R.mx=null;nx()}return}
+if(t.k==='tmp'){R.mx='furnace';const d=t.d;if(t.n===0)begin(d,'tmp');
+if(t.n===3){let m=R.set+nz(d,t.T,2)*.8;if(d===8&&t.T===100)m=R.set+2.9;const ok=Math.abs(m-R.set)<=tol.t;R.res[d].tmp.items.push({T:t.T,v:m,ref:R.set,ok});lg('Температура '+t.T+' °C, слот '+(d+1)+': ТМС '+fm(m)+', эталон '+fm(R.set)+(ok?'':' — ВНЕ ДОПУСКА'),ok?'':'e',d);upd(d,'tmp');nx()}return}
+if(t.k==='prs'){R.mx='furnace';
+if(t.n===0){if(!R.conf){if(!R.wait)lg('Давление '+t.T+' °C: установите '+fm(t.p,2)+' МПа и подтвердите точку','w');R.wait=true;R.rd={p:t.p,i:t.i,T:t.T,vals:null};return'b'}R.conf=false;R.wait=false;S.sl.forEach((_,d)=>begin(d,'prs'));R.rd={p:t.p,i:t.i,T:t.T,vals:null}}
+if(t.n===3){const ref=t.p*(1+nz(t.i,t.T,3)*.0001),vals=S.sl.map((_,d)=>{let k=nz(d,t.T+t.i,4)*.0015;if(d===2&&t.T===100&&t.i>=2)k=.009;const v=ref*(1+k),dv=(v-ref)/ref*100,ok=Math.abs(dv)<=tol.p;R.res[d].prs.items.push({T:t.T,p:t.p,v,dv,ok});upd(d,'prs');return{v,dv,ok}});
+R.rd={p:t.p,i:t.i,T:t.T,ref,vals};const bad=vals.map((x,d)=>x.ok?0:d+1).filter(Boolean);lg('Давление '+t.T+' °C, '+fm(t.p,2)+' МПа: эталон '+fm(ref,4)+', отклонения вне допуска: '+(bad.length?'слоты '+bad.join(', '):'нет'),bad.length?'e':'');nx()}return}
+if(t.k==='vib'){R.mx='vib';const d=t.d;if(t.n===0){begin(d,'vib');lg('Вибростол запросил матрицу (приоритет), окно между изделиями',"w",d)}
+const f=10+t.n*3.8;R.vf={f,ref:f*(1+nz(t.n,1,5)*.0004),tms:f*(1+nz(t.n,2,5)*.0012),d};
+if(t.n>=50){const dv=(R.vf.tms-R.vf.ref)/R.vf.ref*100,ok=Math.abs(dv)<=1;R.res[d].vib.items.push({T:20,dv,ok});R.vf.ok=ok;lg('Вибрация, слот '+(d+1)+': отклонение '+fm(dv,2)+' %'+(ok?'':' — БРАК'),ok?'':'e',d);upd(d,'vib');nx()}return}
+if(t.k==='com'){R.mx='com';if(t.n===0)lg('Связь: 5-минутный обмен с включённым источником помех (по рецепту '+S.rec.cm+' мин)','w');
+R.cm.pk+=60;if(t.n>=S.rec.cm*5){R.cm.ok=R.cm.loss===0&&R.cm.crc===0;lg('Связь: '+R.cm.pk+' пакетов, потерь '+R.cm.loss+', CRC '+R.cm.crc+(R.cm.ok?' — норма':' — БРАК'),R.cm.ok?'':'e');nx()}return}}
+function fin(){R.st='done';R.mx=null;lg('Прогон завершён');closeOut('проверка не была выполнена');toast('Прогон завершён. Откройте «Отчёт».')}
+function vd(d){const o=R.res[d];if(!o)return['—','na'];const s=CK.map(c=>o[c[0]].st);
+if(s.includes('fail'))return['БРАК','fail'];if(s.includes('run')||s.includes('wait'))return['В ПРОЦЕССЕ','run'];if(s.includes('skip'))return['НЕПОЛНО (есть пропуски)','skip'];return['ГОДЕН','ok']}
+function act(d){const t=R.tasks[R.ti];if(R.st==='idle')return'Прогон не запущен';if(R.st==='done'||R.st==='stop')return R.st==='stop'?'Остановлено':'Завершено';
+if(R.lost[d])return'⚠ Нет связи с блоком (таймаут)';if(!t)return'—';
+if(t.k==='iso')return t.d===d?'Изоляция '+t.T+' °C: '+(t.n>=5?'разряд':'измерение 5000 В'):'Ждёт матрицу (изоляция)';
+if(t.k==='tmp')return t.d===d?'Снимок эталона '+t.T+' °C':'Ждёт снимка';
+if(t.k==='prs')return R.wait?'Ждёт подтверждения точки '+fm(t.p,2):'Чтение давления '+fm(t.p,2)+' МПа';
+if(t.k==='vib')return t.d===d?'На вибростоле':(S.rec.vib?'Ждёт (вибростол занят)':'—');
+if(t.k==='heat')return'Прогрев/выдержка '+t.T+' °C';return'Ожидание'}
+function render(){const A=R.st;$('hs').textContent='Состояние: '+({idle:'не запущено',run:'прогон идёт',pause:'пауза',stop:'остановлено',done:'завершено'})[A];
+if(S.tab==='b')vBatch();if(S.tab==='r')vRun();if(S.tab==='t')vRep()}
+function vRun(){const t=R.tasks[R.ti],A=R.st,live=A==='run'||A==='pause';
+$('bp').disabled=!live;$('bs').disabled=!live;$('bp').textContent=A==='pause'?'Продолжить':'Пауза';
+const cn=t&&(t.d!==undefined)?'изделие '+(t.d+1)+' из 10':t&&t.k==='prs'?'все 10 изделий':'—';
+H($('top'),`<div><b>Партия</b>${S.b.no}</div><div><b>Этап</b>${A==='idle'?'—':R.cT+' °C'}</div><div><b>Текущий тест</b>${t&&live?TN[t.k]:A==='done'?'завершено':A==='stop'?'остановлено':'—'}</div><div><b>Счётчик</b>${live?cn:'—'}</div><div><b>Печь: уставка / факт</b>${fm(R.set)} / ${fm(R.fur)} °C</div><div><b>Время прогона</b>${dur(R.min)} (${clk(R.min)})</div><div><b>Состояние</b>${({idle:'Не запущено',run:'Идёт',pause:'ПАУЗА',stop:'СТОП',done:'Завершено'})[A]}</div>`);
+$('alarm').textContent=R.alarm?'⚠ ТРЕВОГА: '+R.alarm:'';
+H($('cards'),S.sl.map((s,d)=>{const v=vd(d),cur=t&&live&&t.d===d;return`<button class="card${R.sel===d?' sel':''}${cur?' cur':''}" id="c${d}" onclick="R.sel=${d};render()"><div class="t"><span>№${d+1}</span><span>${s.type}</span></div><div class="mono" style="font-size:12px">${s.sn}</div><div class="ms">${CK.map(c=>{const st=R.res[d]?R.res[d][c[0]].st:'na';return`<span class="bd st-${st}" title="${c[2]}">${c[1]}: ${SL[st]}</span>`}).join('')}</div><div class="act">${act(d)}</div><div class="vd"><span class="bd st-${v[1]}">${v[0]}</span></div></button>`}).join(''));
+// timeline
+let tl='';if(A==='idle')tl='<p>Прогон не запущен.</p>';else{const T=temps();tl='<div class="chips">'+T.map(x=>{const all=R.tasks.filter(q=>q.T===x&&q.k!=='vib'&&q.k!=='com'&&!q.cool),dn=all.filter(q=>R.tasks.indexOf(q)<R.ti).length,st=dn===all.length?'done':(R.cT===x&&R.tasks.indexOf(all[0])<=R.ti?'cur':'');return`<span class="chip ${st}">${x} °C ${st==='done'?'✔ готово':st==='cur'?'▶ идёт':'ждёт'} (${dn}/${all.length})</span>`}).join(' → ')+(S.rec.vib?` → <span class="chip ${t&&t.k==='vib'?'cur':R.tasks.some((q,i)=>q.k==='vib'&&i>=R.ti)?'':'done'}">Вибрация</span>`:'')+(S.rec.com?` → <span class="chip ${t&&t.k==='com'?'cur':R.tasks.some((q,i)=>q.k==='com'&&i>=R.ti)?'':'done'}">Связь</span>`:'')+'</div>';
+const tot=R.tasks.length,pc=Math.round(R.ti/tot*100);tl+=`<div class="pb" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><div style="font-size:12px">Общий прогресс: ${pc} %</div>`;
+const cs=R.cT;tl+='<div style="margin-top:6px"><b>Очередь внутри этапа '+cs+' °C:</b><div class="chips">'+['iso','tmp','prs'].filter(k=>S.rec[k]).map(k=>{const all=R.tasks.filter(q=>q.T===cs&&q.k===k),dn=all.filter(q=>R.tasks.indexOf(q)<R.ti).length;return`<span class="chip ${t&&t.k===k&&t.T===cs&&live?'cur':dn===all.length?'done':''}">${TN[k]}: ${dn}/${all.length}</span>`}).join('')+'</div></div>'}
+H($('tl'),tl);
+// pressure
+const rd=R.rd;let ph=`<div class="chips">${pts().map((p,i)=>`<span class="chip ${rd&&rd.i===i?(rd.vals?'done':'cur'):''}">${fm(p,2)} МПа</span>`).join('')}</div><div>Допуск: ±${fm(S.tol.p)} % от точки</div>`;
+if(rd){ph+=`<p>Точка: <b>${fm(rd.p,2)} МПа</b> (${rd.T} °C). Эталон: <b>${rd.vals?fm(rd.ref,4)+' МПа':'—'}</b></p>`;
+ph+=R.wait?'<div class="warn">⏸ Прогон стоит: установите давление вручную и подтвердите точку</div>':'';
+if(rd.vals)ph+='<table><tr><th>Слот</th><th>МПа</th><th>Откл., %</th><th>Итог</th></tr>'+rd.vals.map((x,d)=>`<tr><td>${d+1}</td><td>${fm(x.v,4)}</td><td>${fm(x.dv,2)}</td><td><span class="bd st-${x.ok?'ok':'fail'}">${x.ok?'ОК':'ВНЕ ДОПУСКА'}</span></td></tr>`).join('')+'</table>'}else ph+='<p>Нет данных.</p>';
+H($('pp'),ph);$('cp').disabled=!R.wait;$('cp').textContent='Подтвердить точку'+(R.wait&&rd?' '+fm(rd.p,2)+' МПа':'');
+// iso
+const it=t&&t.k==='iso'&&live;let ih='<div class="warn">⚡ Мегаомметр 5000 В, предел 2 ТОм. Допуск: не менее '+S.tol.i+' МОм. Изоляция блокирует матрицу и остальные действия.</div>';
+if(it){const dis=t.n>=5;ih+=`<p>Изделие: <b>слот ${t.d+1} (${S.sl[t.d].sn})</b>, ${t.T} °C</p><div class="pb y"><i style="width:${Math.min(100,t.n/5*100)}%"></i></div><div>${R.lost[t.d]?'<span class="err">Ожидание ответа блока… таймаут</span>':dis?'Измерение завершено':'Измерение…'}</div>`;
+if(dis&&R.iv)ih+=`<p>Результат: <b>${tohm(R.iv.v)}</b> — <span class="bd st-${R.iv.ok?'ok':'fail'}">${R.iv.ok?'ОК':'БРАК'}</span></p><div class="vbig st-run">Разряд: <span class="mono">${Math.max(0,15-(t.n-5)*12)}</span> с (обязательно 15 с)</div>`}
+else ih+='<p>Измерение не выполняется.'+(R.iv&&R.iv.v?' Последний результат: слот '+(R.iv.d+1)+', '+tohm(R.iv.v)+'.':'')+'</p>';
+H($('pi'),ih);
+// vib
+const vt=t&&t.k==='vib'&&live;let vh='';
+if(R.vf){const f=R.vf;vh=`<p>На столе: <b>слот ${f.d+1} (${S.sl[f.d].sn})</b>. Остальные ждут.</p><div>Частота: <b>${fm(f.f)} Гц</b></div><div>Эталонный виброметр: <b>${fm(f.ref,2)} Гц</b> · ТМС: <b>${fm(f.tms,2)} Гц</b></div>${vt?`<div class="pb y"><i style="width:${t.n*2}%"></i></div>`:''}<div>Вердикт: ${R.res[f.d].vib.st==='ok'||R.res[f.d].vib.st==='fail'?`<span class="bd st-${R.res[f.d].vib.st}">${SL[R.res[f.d].vib.st]}</span>`:'в процессе'}</div>`}
+else vh='<p>'+(S.rec.vib?'Вибрация — только при 20 °C, изделие слот '+(S.rec.vd+1)+', ждёт окна матрицы.':'Вибрация не включена в рецепт.')+'</p>';
+H($('pv'),vh);
+const c=R.cm,ct=t&&t.k==='com'&&live,tot=S.rec.cm*5,pc2=ct?Math.round(t.n/tot*100):(c.ok!==null?100:0);
+H($('pc'),S.rec.com?`<div class="pb"><i style="width:${pc2}%"></i></div><div>Прогресс: ${pc2} % (${S.rec.cm} мин обмена, источник помех ${ct?'ВКЛ':'выкл'})</div><div>Пакеты: <b>${c.pk}</b> · Потери: <b>${c.loss}</b> · CRC: <b>${c.crc}</b></div><div>Критерий: 0 потерь, 0 CRC. ${c.ok===null?'':`<span class="bd st-${c.ok?'ok':'fail'}">${c.ok?'ОК':'БРАК'}</span>`}</div>`:'<p>Не включена в рецепт.</p>');
+// matrix
+const own={iso:'Изоляция (изделие '+(t&&t.d!==undefined?t.d+1:'')+')',furnace:'Печь (давление/температура)',vib:'Вибростол (приоритет)',com:'Проверка связи'}[R.mx]||'Свободна';
+const fut=new Set(R.tasks.slice(R.ti+1).map(q=>q.k==='vib'?'Вибростол (приоритет 1) — ждёт ближайшего окна между изделиями':q.k==='iso'?'Изоляция (блокирует матрицу)':q.k==='com'?'Проверка связи':q.k==='heat'?'':'Печь: температура/давление'));fut.delete('');
+const cur=R.mx==='vib'?'Вибростол (приоритет 1) — ждёт ближайшего окна между изделиями':R.mx==='iso'?'Изоляция (блокирует матрицу)':R.mx==='com'?'Проверка связи':'Печь: температура/давление';fut.delete(cur);
+const wl=[...fut].sort((a,b)=>a.startsWith('Вибро')?-1:b.startsWith('Вибро')?1:0);
+H($('pm'),`<p>Занято: <b>${live?own:'—'}</b></p><p>Ожидают:</p><ol style="margin:0;padding-left:20px">${live&&wl.length?wl.map(x=>`<li>${x}</li>`).join(''):'<li>никто</li>'}</ol>`);
+// details
+const d=R.sel,s=S.sl[d],o=R.res[d];let dh=`<p><b>Слот ${d+1}</b>, ${s.type}, ${s.sn}, ${fm(s.pn)} МПа / ${s.tn} °C, ${s.blk}</p>`;
+if(o){dh+=`<table><tr><th>Проверка</th><th>Статус</th><th>Измерения</th></tr>`+CK.map(([k,,n])=>{const q=o[k];let m=q.items.map(x=>k==='iso'?x.T+'°: '+tohm(x.v):k==='tmp'?x.T+'°: '+fm(x.v)+(x.ok?'':'✖'):k==='prs'?fm(x.p,2)+'/'+x.T+'°: '+fm(x.dv,2)+'%'+(x.ok?'':'✖'):'откл. '+fm(x.dv,2)+' %').join('; ');if(q.notes.length)m+=' ['+q.notes.join('; ')+']';return`<tr><td>${n}</td><td><span class="bd st-${q.st}">${SL[q.st]}</span></td><td style="font-size:12px">${m||'—'}</td></tr>`}).join('')+'</table>';
+dh+='<h3>История</h3><ul class="log">'+(R.log.filter(l=>l.d===d).map(l=>`<li class="${l.l==='e'?'e':l.l==='w'?'w':''}">${l.t} ${l.m}</li>`).join('')||'<li>—</li>')+'</ul>'}else dh+='<p>Нет данных: прогон не запущен.</p>';
+H($('det'),dh);
+H($('log'),R.log.slice(0,60).map(l=>`<li class="${l.l}">${l.t} ${l.l==='e'?'[ОШИБКА] ':l.l==='w'?'[ВНИМАНИЕ] ':''}${l.m}</li>`).join('')||'<li>Журнал пуст</li>')}
+function vRep(){if(R.st==='idle'){H($('vt'),'<section><h2>Отчёт</h2><p>Прогон ещё не выполнялся. Сформируйте партию и нажмите «Старт».</p></section>');return}
+const n=S.sl.length,fl=[],sk=[];let nf=0,ns=0,ng=0;
+S.sl.forEach((s,d)=>{const v=vd(d);if(v[1]==='fail')nf++;else if(v[1]==='skip')ns++;else if(v[1]==='ok')ng++;CK.forEach(([k,,nm])=>{const q=R.res[d][k];if(q.st==='skip')sk.push(`Слот ${d+1} (${s.sn}), ${nm}: ${q.notes.join('; ')||'не выполнена'}`)})});
+const run=R.st==='run'||R.st==='pause',cmf=R.cm.ok===false;
+let ov=run?['ПРОГОН ИДЁТ — предварительные данные','run']:nf||cmf?['ПАРТИЯ НЕ ПРИНЯТА: брак — '+nf+' изд.'+(cmf?', связь не пройдена':''),'fail']:ns?['ПАРТИЯ НЕПОЛНАЯ: есть пропущенные проверки ('+ns+' изд.)','skip']:['ПАРТИЯ ГОДНА','ok'];
+const cell=(d,k)=>{const q=R.res[d][k];let x='';if(q.items.length){if(k==='iso')x='мин '+tohm(Math.min(...q.items.map(i=>i.v)));if(k==='tmp')x='макс откл. '+fm(Math.max(...q.items.map(i=>Math.abs(i.v-i.ref))))+' °C';if(k==='prs')x='макс откл. '+fm(Math.max(...q.items.map(i=>Math.abs(i.dv))),2)+' %';if(k==='vib')x='откл. '+fm(q.items[0].dv,2)+' %'}
+return`<td><span class="bd st-${q.st}">${q.st==='ok'?'ПРОЙДЕНО':q.st==='fail'?'НЕ ПРОЙДЕНО':q.st==='skip'?'ПРОПУЩЕНО':q.st==='na'?'не назначено':SL[q.st]}</span><div style="font-size:11px">${x}</div></td>`};
+H($('vt'),`<section><h2>Сводка</h2><p>Партия <b>${S.b.no}</b>, дата ${S.b.date}, оператор ${S.b.op}. Изделий: ${n} (${fm(S.sl[0].pn)} МПа / ${S.sl[0].tn} °C). Длительность: ${dur(R.min)}${R.st==='stop'?' (остановлено оператором)':''}.</p>
+<p>Рецепт: ${['tmp','vib','prs','iso','com'].filter(k=>S.rec[k]).map(k=>TN[k]).join(', ')}; температуры: ${temps().join(' / ')} °C; давление: ${pts().map(p=>fm(p,2)).join(' / ')} МПа. Допуски: давление ±${fm(S.tol.p)} %, температура ±${S.tol.t} °C, изоляция ≥ ${S.tol.i} МОм.</p>
+<p>Годных: ${ng}, брак: ${nf}, неполных: ${ns}. Связь при помехах: ${R.cm.ok===null?'не выполнялась':`${R.cm.pk} пакетов, потерь ${R.cm.loss}, CRC ${R.cm.crc} — ${R.cm.ok?'ОК':'БРАК'}`}.</p>
+<div class="vbig st-${ov[1]}">${ov[0]}</div>
+<p><button class="btn s" id="bx" onclick="toast('Excel: экспорт — заглушка прототипа')">Excel</button> <button class="btn s" id="bf" onclick="toast('PDF: экспорт — заглушка прототипа')">PDF</button></p></section>
+<section><h2>Изделие × проверка</h2><table><tr><th>Слот</th><th>Тип / №</th>${CK.map(c=>`<th>${c[2]}</th>`).join('')}<th>Вердикт</th></tr>${S.sl.map((s,d)=>{const v=vd(d);return`<tr><td>${d+1}</td><td>${s.type} ${s.sn}</td>${CK.map(c=>cell(d,c[0])).join('')}<td><span class="bd st-${v[1]}">${v[0]}</span></td></tr>`}).join('')}</table></section>
+<section><h2>Пропущенные проверки и причины</h2>${sk.length?'<ul>'+sk.map(x=>`<li>${x}</li>`).join('')+'</ul>':'<p>Пропусков нет.</p>'}</section>`)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('hv').hidden)hvNo();
+if(e.key==='Tab'&&!$('hv').hidden){const b=[$('hvo'),$('hvc')],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?1:1))%2].focus()}});
+setInterval(step,200);tab('b');
+</script>
+</body>
+</html>

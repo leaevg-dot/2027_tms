@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>АРМ оператора стенда испытаний ТМС</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      padding: 12px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .mode-switch {
+      display: flex;
+      gap: 0;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #b0b8c4;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 16px;
+      background: #e8ecf1;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #3a4a5e;
+      transition: background 0.15s;
+      border-right: 1px solid #b0b8c4;
+    }
+    .mode-btn:last-child { border-right: none; }
+    .mode-btn.active {
+      background: #2b579a;
+      color: #fff;
+    }
+    .mode-btn:focus-visible {
+      outline: 3px solid #ffb703;
+      outline-offset: -3px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid #dde3ea;
+    }
+    h2 { font-size: 17px; margin-bottom: 10px; color: #1e3a5f; }
+    h3 { font-size: 15px; margin-bottom: 8px; color: #2c3e50; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    .field {
+      margin-bottom: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: #4a5a6e;
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #b8c2ce;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #f9fafb;
+    }
+    .field input:focus, .field select:focus {
+      outline: 2px solid #2b579a;
+      background: #fff;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .slot-mini {
+      background: #f8f9fb;
+      border: 1px solid #d0d8e2;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+    }
+    .slot-mini .slot-num {
+      font-weight: 700;
+      color: #2b579a;
+      font-size: 13px;
+    }
+    .slot-mini .slot-sn { color: #5a6a7e; }
+    .slot-mini .slot-type { color: #1a1a2e; }
+    .badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-ok { background: #d4edda; color: #155724; }
+    .badge-fail { background: #f8d7da; color: #721c24; }
+    .badge-skip { background: #fff3cd; color: #856404; }
+    .badge-run { background: #cce5ff; color: #004085; }
+    .badge-wait { background: #e2e3e5; color: #383d41; }
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2b579a;
+      color: #fff;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #1e3f73; }
+    .btn:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
+    .btn:disabled { background: #9aa8b8; cursor: not-allowed; }
+    .btn-secondary { background: #6c7a8a; }
+    .btn-secondary:hover { background: #54616e; }
+    .btn-danger { background: #c0392b; }
+    .btn-danger:hover { background: #962d22; }
+    .btn-warn { background: #e67e22; }
+    .btn-warn:hover { background: #c0651a; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      margin: 8px 0;
+    }
+    .checkbox-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #2b579a;
+    }
+    .readiness {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .readiness-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      padding: 6px 10px;
+      background: #f4f6f8;
+      border-radius: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-green { background: #27ae60; }
+    .dot-red { background: #e74c3c; }
+    .dot-yellow { background: #f39c12; }
+    .error-text { color: #c0392b; font-size: 13px; margin-top: 8px; }
+    .success-text { color: #27ae60; font-size: 13px; margin-top: 8px; }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 24px;
+      background: #1e3a5f;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .top-bar .top-item { display: flex; flex-direction: column; }
+    .top-bar .top-label { font-size: 11px; opacity: 0.75; }
+    .top-bar .top-value { font-weight: 700; font-size: 15px; }
+    .top-bar .btn-group { display: flex; gap: 6px; margin-left: auto; }
+    .banner {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .banner.active { display: block; }
+    .banner-alarm { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .banner-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .product-card {
+      background: #fff;
+      border: 2px solid #dde3ea;
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .product-card:hover { border-color: #2b579a; }
+    .product-card:focus-visible { outline: 3px solid #ffb703; outline-offset: 1px; }
+    .product-card.selected { border-color: #2b579a; box-shadow: 0 0 0 2px rgba(43,87,154,0.25); }
+    .product-card .pc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .product-card .pc-slot {
+      font-weight: 700;
+      color: #2b579a;
+      font-size: 13px;
+    }
+    .product-card .pc-sn { font-size: 11px; color: #6a7a8e; }
+    .product-card .pc-checks {
+      display: flex;
+      gap: 3px;
+      flex-wrap: wrap;
+      margin: 6px 0;
+    }
+    .mini-check {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .mc-ok { background: #d4edda; color: #155724; }
+    .mc-fail { background: #f8d7da; color: #721c24; }
+    .mc-skip { background: #fff3cd; color: #856404; }
+    .mc-run { background: #cce5ff; color: #004085; }
+    .mc-wait { background: #e2e3e5; color: #383d41; }
+    .pc-current { font-size: 11px; color: #5a6a7e; margin-top: 4px; }
+    .pc-verdict { font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .timeline {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tl-stage {
+      flex: 1;
+      padding: 10px;
+      border-radius: 8px;
+      background: #e8ecf1;
+      border: 2px solid transparent;
+      text-align: center;
+    }
+    .tl-stage.active { border-color: #2b579a; background: #dce8f7; }
+    .tl-stage.done { background: #d4edda; }
+    .tl-stage .tl-temp { font-weight: 700; font-size: 16px; }
+    .tl-stage .tl-status { font-size: 12px; color: #5a6a7e; }
+    .tl-progress {
+      height: 4px;
+      background: #c8d2dc;
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .tl-progress-bar {
+      height: 100%;
+      background: #2b579a;
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+    .detail-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 28px;
+      font-size: 14px;
+    }
+    .detail-row .dr-item { display: flex; flex-direction: column; }
+    .detail-row .dr-label { font-size: 12px; color: #6a7a8e; }
+    .detail-row .dr-value { font-weight: 600; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 1px solid #e0e6ed;
+    }
+    th { background: #f4f6f8; font-weight: 600; color: #3a4a5e; }
+    .log {
+      max-height: 180px;
+      overflow-y: auto;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12px;
+      background: #1a1a2e;
+      color: #c0d0e0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      line-height: 1.6;
+    }
+    .log-entry { margin-bottom: 2px; }
+    .log-time { color: #6a8a9e; margin-right: 8px; }
+    .log-warn { color: #f39c12; }
+    .log-err { color: #e74c3c; }
+    .log-ok { color: #2ecc71; }
+    .pressure-points {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .pp-item {
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: #f4f6f8;
+      border: 1px solid #d0d8e2;
+      text-align: center;
+      font-size: 13px;
+      min-width: 90px;
+    }
+    .pp-item.current { border-color: #2b579a; background: #dce8f7; }
+    .pp-item.done { background: #d4edda; border-color: #27ae60; }
+    .pp-item .pp-val { font-weight: 700; font-size: 15px; }
+    .pp-item .pp-status { font-size: 11px; color: #5a6a7e; }
+    .progress-bar-lg {
+      height: 22px;
+      background: #e0e6ed;
+      border-radius: 11px;
+      overflow: hidden;
+      margin: 8px 0;
+      position: relative;
+    }
+    .progress-bar-lg .pb-fill {
+      height: 100%;
+      background: #2b579a;
+      border-radius: 11px;
+      transition: width 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #fff;
+      font-weight: 600;
+    }
+    .matrix-queue {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mq-item {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .mq-holder { background: #c0392b; color: #fff; }
+    .mq-waiting { background: #e8ecf1; color: #4a5a6e; }
+    .report-matrix {
+      overflow-x: auto;
+    }
+    .report-matrix td, .report-matrix th {
+      text-align: center;
+      min-width: 100px;
+    }
+    .report-matrix td:first-child, .report-matrix th:first-child {
+      text-align: left;
+    }
+    .rm-ok { color: #27ae60; font-weight: 700; }
+    .rm-fail { color: #e74c3c; font-weight: 700; }
+    .rm-skip { color: #f39c12; font-weight: 700; }
+    .rm-na { color: #adb5bd; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .flex-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mt-8 { margin-top: 8px; }
+    .mb-8 { margin-bottom: 8px; }
+    .text-sm { font-size: 12px; }
+    .text-muted { color: #6a7a8e; }
+    .hidden { display: none; }
+    .status-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .isolation-warning {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 6px;
+      padding: 10px;
+      margin: 8px 0;
+      font-weight: 600;
+      color: #856404;
+    }
+    @media (max-width: 1100px) {
+      .products-grid { grid-template-columns: repeat(3, 1fr); }
+      .slots { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 800px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .products-grid { grid-template-columns: repeat(2, 1fr); }
+      .slots { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 500px) {
+      .products-grid { grid-template-columns: 1fr; }
+      .slots { grid-template-columns: 1fr; }
+      .top-bar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="mode-switch" role="tablist">
+    <button class="mode-btn active" data-mode="party" role="tab" aria-selected="true">Партия</button>
+    <button class="mode-btn" data-mode="run" role="tab" aria-selected="false">Прогон</button>
+    <button class="mode-btn" data-mode="report" role="tab" aria-selected="false">Отчёт</button>
+  </div>
+
+  <!-- ============ ПАНЕЛЬ "ПАРТИЯ" ============ -->
+  <div class="panel active" id="panel-party">
+    <div class="card">
+      <h2>Партия</h2>
+      <div class="grid-3">
+        <div class="field"><label for="party-num">Номер партии</label><input id="party-num" value="ТМС-2025-001" readonly></div>
+        <div class="field"><label for="party-date">Дата</label><input id="party-date" type="date" value="2025-01-15" readonly></div>
+        <div class="field"><label for="party-op">Оператор</label><input id="party-op" value="Иванов А.П." readonly></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Слоты изделий (10)</h2>
+      <div class="slots" id="slots-container"></div>
+      <div id="homogeneity-msg" class="mt-8"></div>
+    </div>
+
+    <div class="card">
+      <h2>Рецепт испытаний</h2>
+      <div class="checkbox-row">
+        <label><input type="checkbox" id="chk-temp" checked> Температура</label>
+        <label><input type="checkbox" id="chk-pressure" checked> Давление</label>
+        <label><input type="checkbox" id="chk-insulation" checked> Изоляция</label>
+        <label><input type="checkbox" id="chk-vibration" checked> Вибрация</label>
+        <label><input type="checkbox" id="chk-comm" checked> Связь (помехи)</label>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Температуры испытаний</label>
+          <div class="checkbox-row">
+            <label><input type="checkbox" class="chk-temp-val" value="20" checked> 20 °C</label>
+            <label><input type="checkbox" class="chk-temp-val" value="75" checked> 75 °C</label>
+            <label><input type="checkbox" class="chk-temp-val" value="100" checked> 100 °C</label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="vib-item">Изделие для вибрации</label>
+          <select id="vib-item"></select>
+        </div>
+        <div class="field">
+          <label for="comm-duration">Длительность связи (мин)</label>
+          <input id="comm-duration" type="number" value="5" min="1" max="30">
+        </div>
+      </div>
+      <div class="grid-3 mt-8">
+        <div class="field"><label>Допуск давления</label><input value="±0,5 %" readonly></div>
+        <div class="field"><label>Допуск температуры</label><input value="±2 °C" readonly></div>
+        <div class="field"><label>Изоляция (не менее)</label><input value="20 МОм" readonly></div>
+      </div>
+      <div class="mt-8 text-sm text-muted">Точки давления для 1,6 МПа: 0,4 / 0,8 / 1,2 / 1,6 / 2,0 МПа</div>
+    </div>
+
+    <div class="card">
+      <h2>Проверка готовности</h2>
+      <div class="readiness" id="readiness-container"></div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between">
+        <div id="start-errors"></div>
+        <button class="btn" id="btn-start" style="font-size:16px; padding:12px 32px;">▶ Старт</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ПАНЕЛЬ "ПРОГОН" ============ -->
+  <div class="panel" id="panel-run">
+    <div class="top-bar" id="run-top-bar">
+      <div class="top-item"><span class="top-label">Партия</span><span class="top-value" id="tb-party">—</span></div>
+      <div class="top-item"><span class="top-label">Текущая температура</span><span class="top-value" id="tb-temp">—</span></div>
+      <div class="top-item"><span class="top-label">Текущий тест</span><span class="top-value" id="tb-test">—</span></div>
+      <div class="top-item"><span class="top-label">Изделие</span><span class="top-value" id="tb-item">—</span></div>
+      <div class="top-item"><span class="top-label">Уставка / Факт печи</span><span class="top-value" id="tb-oven">—</span></div>
+      <div class="top-item"><span class="top-label">Время</span><span class="top-value" id="tb-time">—</span></div>
+      <div class="btn-group">
+        <button class="btn btn-warn btn-sm" id="btn-pause">⏸ Пауза</button>
+        <button class="btn btn-danger btn-sm" id="btn-stop">⏹ Стоп</button>
+      </div>
+    </div>
+    <div class="banner" id="run-banner"></div>
+
+    <div class="card">
+      <div class="flex-between mb-8">
+        <h3>Изделия в партии</h3>
+        <span class="text-sm text-muted">Клик по карточке — детали</span>
+      </div>
+      <div class="products-grid" id="products-grid"></div>
+    </div>
+
+    <div class="card">
+      <h3>Таймлайн этапов</h3>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Давление</h3>
+        <div class="pressure-points" id="pressure-points"></div>
+        <div class="flex-gap mt-8">
+          <button class="btn btn-secondary btn-sm" id="btn-confirm-pressure" disabled>Подтвердить точку</button>
+          <span class="text-sm text-muted" id="pressure-status">Ожидание</span>
+        </div>
+        <table class="mt-8" id="pressure-table">
+          <thead><tr><th>Изделие</th><th>Факт</th><th>Отклонение</th><th>Вердикт</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Изоляция</h3>
+        <div id="insulation-panel">
+          <div class="detail-row mb-8">
+            <div class="dr-item"><span class="dr-label">Изделие</span><span class="dr-value" id="ins-item">—</span></div>
+            <div class="dr-item"><span class="dr-label">Напряжение</span><span class="dr-value">5000 В</span></div>
+            <div class="dr-item"><span class="dr-label">Предел</span><span class="dr-value">2 ТОм</span></div>
+          </div>
+          <div class="isolation-warning" id="ins-warning">⚠ ВНИМАНИЕ: Высокое напряжение 5000 В! Подтвердите безопасность.</div>
+          <div class="progress-bar-lg" id="ins-progress-bar"><div class="pb-fill" style="width:0%" id="ins-pb-fill">0%</div></div>
+          <div class="flex-gap">
+            <span class="text-sm" id="ins-discharge">Разряд: —</span>
+            <span class="text-sm" id="ins-result"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Вибрация</h3>
+        <div class="detail-row mb-8">
+          <div class="dr-item"><span class="dr-label">Изделие на столе</span><span class="dr-value" id="vib-item-name">—</span></div>
+          <div class="dr-item"><span class="dr-label">Частота</span><span class="dr-value" id="vib-freq">—</span></div>
+          <div class="dr-item"><span class="dr-label">Эталон</span><span class="dr-value" id="vib-ref">—</span></div>
+          <div class="dr-item"><span class="dr-label">ТМС</span><span class="dr-value" id="vib-tms">—</span></div>
+          <div class="dr-item"><span class="dr-label">Вердикт</span><span class="dr-value" id="vib-verdict">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Связь (помехи)</h3>
+        <div class="progress-bar-lg"><div class="pb-fill" style="width:0%" id="comm-pb-fill">0%</div></div>
+        <div class="detail-row">
+          <div class="dr-item"><span class="dr-label">Пакеты</span><span class="dr-value" id="comm-packets">0</span></div>
+          <div class="dr-item"><span class="dr-label">Потери</span><span class="dr-value" id="comm-losses">0</span></div>
+          <div class="dr-item"><span class="dr-label">Ошибки CRC</span><span class="dr-value" id="comm-crc">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Очередь матрицы</h3>
+        <div class="matrix-queue" id="matrix-queue"></div>
+        <div class="text-sm text-muted mt-8">Вибростол имеет приоритет в ближайшем окне</div>
+      </div>
+
+      <div class="card">
+        <h3>Панель деталей</h3>
+        <div id="detail-panel">
+          <span class="text-muted">Выберите изделие на карточке</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Журнал событий</h3>
+      <div class="log" id="event-log"></div>
+    </div>
+  </div>
+
+  <!-- ============ ПАНЕЛЬ "ОТЧЁТ" ============ -->
+  <div class="panel" id="panel-report">
+    <div class="card">
+      <h2>Сводка по партии</h2>
+      <div class="detail-row" id="report-summary"></div>
+    </div>
+    <div class="card">
+      <h2>Матрица «изделие × проверка»</h2>
+      <div class="report-matrix" id="report-matrix"></div>
+    </div>
+    <div class="card">
+      <h2>Пропущенные проверки и причины</h2>
+      <div id="report-skipped"></div>
+    </div>
+    <div class="card">
+      <div class="flex-gap">
+        <button class="btn btn-secondary" onclick="alert('Заглушка: экспорт в Excel')">📥 Excel</button>
+        <button class="btn btn-secondary" onclick="alert('Заглушка: экспорт в PDF')">📄 PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============ СОСТОЯНИЕ ============
+  const TEST_NAMES = { temp: 'Температура', pressure: 'Давление', insulation: 'Изоляция', vibration: 'Вибрация', comm: 'Связь' };
+  const TEST_ORDER = ['temp', 'pressure', 'insulation', 'vibration', 'comm'];
+  const TEMP_STAGES = [20, 75, 100];
+
+  const state = {
+    party: { number: 'ТМС-2025-001', date: '2025-01-15', operator: 'Иванов А.П.' },
+    products: [],
+    recipe: { temp: true, pressure: true, insulation: true, vibration: true, comm: true,
+              temps: [20, 75, 100], vibItem: 0, commDuration: 5 },
+    readiness: { blocks: true, matrix: true, oven: true, megohmmeter: true, refSensors: true },
+    running: false,
+    paused: false,
+    finished: false,
+    stopped: false,
+    simMinute: 0, // симулированное время в минутах
+    currentStage: 0, // индекс температурного этапа 0,1,2
+    currentTest: null,
+    currentItem: 0,
+    pressurePoint: 0,
+    pressureConfirmed: false,
+    pressureWaiting: false,
+    isolationActive: false,
+    isolationItem: 0,
+    isolationProgress: 0,
+    isolationDischarging: false,
+    isolationDischargeTimer: 15,
+    vibActive: false,
+    vibProgress: 0,
+    commActive: false,
+    commProgress: 0,
+    commPackets: 0,
+    commLosses: 0,
+    commCrc: 0,
+    ovenTemp: 20,
+    ovenTarget: 20,
+    matrixHolder: null,
+    matrixQueue: [],
+    selectedProduct: null,
+    eventLog: [],
+    // исходы
+    outcomes: {},
+  };
+
+  // ============ ИНИЦИАЛИЗАЦИЯ ДАННЫХ ============
+  function initProducts() {
+    const types = ['ТМС-1', 'ТМС-2', 'ТМС-1', 'ТМС-2', 'ТМС-1', 'ТМС-2', 'ТМС-1', 'ТМС-2', 'ТМС-1', 'ТМС-2'];
+    const outcomesList = [
+      'pass', 'pass', 'fail_ins', 'pass', 'fail_pressure', 'pass', 'skip_comm', 'pass', 'fail_temp', 'pass'
+    ];
+    state.products = [];
+    for (let i = 0; i < 10; i++) {
+      state.products.push({
+        slot: i + 1,
+        type: types[i],
+        sn: `24-${String(i + 1).padStart(4, '0')}`,
+        nominal: '1,6 МПа',
+        channel: `Блок ${Math.floor(i / 2) + 1}`,
+        status: 'wait',
+        checks: { temp: 'wait', pressure: 'wait', insulation: 'wait', vibration: 'wait', comm: 'wait' },
+        measurements: {},
+        currentAction: '',
+        verdict: '',
+        outcome: outcomesList[i],
+        history: [],
+      });
+    }
+    // вибрация — одно изделие, остальные пропущены
+    state.recipe.vibItem = 0;
+    updateVibSelect();
+  }
+
+  function updateVibSelect() {
+    const sel = document.getElementById('vib-item');
+    sel.innerHTML = '';
+    state.products.forEach((p, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `Слот ${p.slot}: ${p.type} ${p.sn}`;
+      sel.appendChild(opt);
+    });
+    sel.value = state.recipe.vibItem;
+    sel.addEventListener('change', () => {
+      state.recipe.vibItem = parseInt(sel.value);
+    });
+  }
+
+  // ============ ЛОГ ============
+  function log(msg, type) {
+    const now = new Date();
+    const t = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    state.eventLog.push({ time: t, msg, type: type || 'info' });
+    renderLog();
+  }
+
+  function renderLog() {
+    const el = document.getElementById('event-log');
+    if (!el) return;
+    el.innerHTML = state.eventLog.slice(-100).map(e =>
+      `<div class="log-entry"><span class="log-time">${e.time}</span><span class="log-${e.type}">${e.msg}</span></div>`
+    ).join('');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // ============ РЕНДЕР: ПАРТИЯ ============
+  function renderParty() {
+    const slotsEl = document.getElementById('slots-container');
+    slotsEl.innerHTML = state.products.map((p, i) => `
+      <div class="slot-mini">
+        <div class="slot-num">Слот ${p.slot}</div>
+        <div class="slot-type">${p.type}</div>
+        <div class="slot-sn">${p.sn}</div>
+        <div class="slot-type">${p.nominal}</div>
+        <div class="slot-type">${p.channel}</div>
+        <div class="mt-8"><span class="badge badge-wait">Ожидание</span></div>
+      </div>
+    `).join('');
+
+    // однородность
+    const nomSet = new Set(state.products.map(p => p.nominal));
+    const homEl = document.getElementById('homogeneity-msg');
+    if (nomSet.size > 1) {
+      homEl.innerHTML = '<span class="error-text">❌ Разные номиналы в партии — недопустимо!</span>';
+    } else {
+      homEl.innerHTML = '<span class="success-text">✅ Партия однородна по номиналу (1,6 МПа)</span>';
+    }
+
+    // готовность
+    const rdy = [
+      { name: 'Наземные блоки', ok: state.readiness.blocks },
+      { name: 'Матрица свободна', ok: state.readiness.matrix },
+      { name: 'Печь', ok: state.readiness.oven },
+      { name: 'Мегаомметр', ok: state.readiness.megohmmeter },
+      { name: 'Эталонные датчики', ok: state.readiness.refSensors },
+    ];
+    document.getElementById('readiness-container').innerHTML = rdy.map(r =>
+      `<div class="readiness-item"><span class="dot ${r.ok ? 'dot-green' : 'dot-red'}"></span>${r.name}: ${r.ok ? 'ОК' : 'НЕТ'}</div>`
+    ).join('');
+
+    // виброселект
+    updateVibSelect();
+  }
+
+  // ============ ВАЛИДАЦИЯ СТАРТА ============
+  function validateStart() {
+    const errs = [];
+    if (!state.recipe.temp && !state.recipe.pressure && !state.recipe.insulation && !state.recipe.vibration && !state.recipe.comm) {
+      errs.push('Не выбран ни один тест');
+    }
+    if (state.recipe.temp && state.recipe.temps.length === 0) {
+      errs.push('Температурный тест включён, но ни одна температура не выбрана');
+    }
+    if (!state.readiness.blocks) errs.push('Нет связи с наземными блоками');
+    if (!state.readiness.matrix) errs.push('Матрица занята');
+    if (!state.readiness.oven) errs.push('Печь не готова');
+    if (!state.readiness.megohmmeter) errs.push('Мегаомметр не готов');
+    if (!state.readiness.refSensors) errs.push('Эталонные датчики не готовы');
+
+    const nomSet = new Set(state.products.map(p => p.nominal));
+    if (nomSet.size > 1) errs.push('Разные номиналы в партии');
+
+    document.getElementById('start-errors').innerHTML = errs.map(e =>
+      `<div class="error-text">• ${e}</div>`
+    ).join('');
+    return errs.length === 0;
+  }
+
+  // ============ СТАРТ ПРОГОНА ============
+  function startRun() {
+    if (!validateStart()) {
+      log('Старт заблокирован: есть ошибки валидации', 'err');
+      return;
+    }
+    if (state.recipe.insulation) {
+      if (!confirm('ВНИМАНИЕ: Будет подано высокое напряжение 5000 В для проверки изоляции. Подтвердите безопасность.')) {
+        log('Оператор отменил старт из-за высокого напряжения', 'warn');
+        return;
+      }
+    }
+    if (state.recipe.temp && state.recipe.temps.length === 0) {
+      log('Старт заблокирован: не выбраны температуры', 'err');
+      return;
+    }
+
+    // сброс
+    state.running = true;
+    state.paused = false;
+    state.finished = false;
+    state.stopped = false;
+    state.simMinute = 0;
+    state.currentStage = 0;
+    state.currentTest = null;
+    state.currentItem = 0;
+    state.pressurePoint = 0;
+    state.pressureConfirmed = false;
+    state.pressureWaiting = false;
+    state.isolationActive = false;
+    state.isolationItem = 0;
+    state.isolationProgress = 0;
+    state.isolationDischarging = false;
+    state.vibActive = false;
+    state.vibProgress = 0;
+    state.commActive = false;
+    state.commProgress = 0;
+    state.commPackets = 0;
+    state.commLosses = 0;
+    state.commCrc = 0;
+    state.ovenTemp = 20;
+    state.ovenTarget = state.recipe.temps.length > 0 ? state.recipe.temps[0] : 20;
+    state.matrixHolder = null;
+    state.matrixQueue = [];
+    state.eventLog = [];
+
+    // сброс продуктов
+    state.products.forEach(p => {
+      p.status = 'wait';
+      p.checks = { temp: 'wait', pressure: 'wait', insulation: 'wait', vibration: 'wait', comm: 'wait' };
+      p.measurements = {};
+      p.currentAction = '';
+      p.verdict = '';
+      p.history = [];
+    });
+
+    // применяем пропуски из исходов
+    state.products.forEach(p => {
+      if (p.outcome === 'skip_comm') {
+        p.checks.comm = 'skip';
+      }
+    });
+
+    log('▶ Прогон запущен. Партия ' + state.party.number, 'ok');
+    switchMode('run');
+    renderAllRun();
+    startSimulation();
+  }
+
+  // ============ СИМУЛЯЦИЯ ============
+  let simInterval = null;
+  const TICK_MS = 200; // 200 мс = 1 минута симулированная
+
+  function startSimulation() {
+    if (simInterval) clearInterval(simInterval);
+    simInterval = setInterval(tick, TICK_MS);
+  }
+
+  function stopSimulation() {
+    if (simInterval) { clearInterval(simInterval); simInterval = null; }
+  }
+
+  function tick() {
+    if (!state.running || state.paused || state.finished || state.stopped) {
+      if (state.stopped || state.finished) stopSimulation();
+      return;
+    }
+
+    state.simMinute++;
+
+    // прогресс печи
+    if (state.ovenTemp < state.ovenTarget) {
+      state.ovenTemp = Math.min(state.ovenTarget, state.ovenTemp + 0.5);
+    } else if (state.ovenTemp > state.ovenTarget) {
+      state.ovenTemp = Math.max(state.ovenTarget, state.ovenTemp - 0.5);
+    }
+
+    // определяем, что делаем
+    if (state.currentTest === null) {
+      nextTest();
+    } else if (state.currentTest === 'temp') {
+      tickTemp();
+    } else if (state.currentTest === 'pressure') {
+      tickPressure();
+    } else if (state.currentTest === 'insulation') {
+      tickInsulation();
+    } else if (state.currentTest === 'vibration') {
+      tickVibration();
+    } else if (state.currentTest === 'comm') {
+      tickComm();
+    }
+
+    // обратная связь по печи
+    if (state.recipe.temp && state.currentTest === 'temp') {
+      // уставка текущей стадии
+      const stageTemp = state.recipe.temps[state.currentStage] || 20;
+      state.ovenTarget = stageTemp;
+    }
+
+    renderAllRun();
+  }
+
+  function nextTest() {
+    // проверяем, закончились ли все этапы
+    if (state.currentStage >= state.recipe.temps.length && state.currentTest === null) {
+      // все температурные этапы пройдены
+      if (state.recipe.vibration && !state.products.some(p => p.checks.vibration !== 'wait')) {
+        startVibration();
+        return;
+      }
+      if (state.recipe.comm && !state.products.some(p => p.checks.comm !== 'wait')) {
+        startComm();
+        return;
+      }
+      finishRun();
+      return;
+    }
+
+    const tempStage = state.recipe.temps[state.currentStage] || 20;
+
+    // на текущей температуре: изоляция → температура → давление
+    const insulationDone = state.products.every(p => p.checks.insulation === 'pass' || p.checks.insulation === 'fail' || p.checks.insulation === 'skip');
+    if (state.recipe.insulation && !insulationDone) {
+      // запускаем изоляцию
+      state.currentTest = 'insulation';
+      state.isolationItem = 0;
+      state.isolationActive = true;
+      state.isolationProgress = 0;
+      state.isolationDischarging = false;
+      // занимаем матрицу
+      state.matrixHolder = 'Изоляция';
+      log('🔌 Начата проверка изоляции при ' + tempStage + ' °C');
+      return;
+    }
+
+    const tempDone = state.products.every(p => p.checks.temp === 'pass' || p.checks.temp === 'fail' || p.checks.temp === 'skip');
+    if (state.recipe.temp && !tempDone) {
+      state.currentTest = 'temp';
+      // проверяем, установилась ли температура
+      if (Math.abs(state.ovenTemp - tempStage) > 2) {
+        // ждём
+        return;
+      }
+      log('🌡 Тест температуры при ' + tempStage + ' °C');
+      return;
+    }
+
+    const pressureDone = state.products.every(p => p.checks.pressure === 'pass' || p.checks.pressure === 'fail' || p.checks.pressure === 'skip');
+    if (state.recipe.pressure && !pressureDone) {
+      state.currentTest = 'pressure';
+      state.pressurePoint = 0;
+      state.pressureConfirmed = false;
+      state.pressureWaiting = true;
+      log('🔽 Тест давления при ' + tempStage + ' °C. Точка 1: 0,4 МПа — ожидание подтверждения');
+      return;
+    }
+
+    // этап пройден, переходим к следующему
+    if (state.currentStage < state.recipe.temps.length - 1) {
+      state.currentStage++;
+      state.ovenTarget = state.recipe.temps[state.currentStage];
+      state.currentTest = null;
+      log('🌡 Переход к температуре ' + state.ovenTarget + ' °C');
+    } else {
+      state.currentStage++;
+      state.currentTest = null;
+      log('✅ Температурные этапы пройдены');
+    }
+  }
+
+  function tickTemp() {
+    // уже установлена температура
+    const tempStage = state.recipe.temps[state.currentStage] || 20;
+    if (Math.abs(state.ovenTemp - tempStage) > 2) return;
+
+    // обрабатываем по одному изделию
+    const p = state.products[state.currentItem];
+    if (!p) { state.currentTest = null; return; }
+
+    if (p.checks.temp === 'wait') {
+      // снимок эталона
+      const nominal = 1.6;
+      const deviation = (Math.random() - 0.5) * 4; // -2..2
+      const fail = p.outcome === 'fail_temp' && state.currentStage === 2;
+      const measured = tempStage + deviation;
+      p.measurements.temp = p.measurements.temp || {};
+      p.measurements.temp[tempStage] = { measured: measured.toFixed(1), deviation: deviation.toFixed(1), ref: tempStage };
+      if (fail) {
+        p.checks.temp = 'fail';
+        p.currentAction = 'Температура не пройдена';
+        p.history.push({ time: state.simMinute, msg: `Температура ${tempStage}°C: отклонение ${deviation.toFixed(1)}°C — брак` });
+        log(`❌ Слот ${p.slot}: температура ${tempStage}°C не пройдена`, 'err');
+      } else {
+        p.checks.temp = 'pass';
+        p.currentAction = 'Температура ОК';
+        p.history.push({ time: state.simMinute, msg: `Температура ${tempStage}°C: отклонение ${deviation.toFixed(1)}°C — норма` });
+      }
+      state.currentItem++;
+      if (state.currentItem >= 10) {
+        state.currentTest = null;
+        state.currentItem = 0;
+        // проверяем, все ли изделия прошли
+        if (state.products.every(pp => pp.checks.temp !== 'wait')) {
+          log('🌡 Все изделия прошли тест температуры');
+        }
+      }
+    } else {
+      state.currentItem++;
+      if (state.currentItem >= 10) { state.currentTest = null; state.currentItem = 0; }
+    }
+  }
+
+  function tickPressure() {
+    if (!state.pressureWaiting && !state.pressureConfirmed) {
+      // ждём подтверждения
+      return;
+    }
+    if (state.pressureWaiting && !state.pressureConfirmed) {
+      return; // ждём оператора
+    }
+
+    const tempStage = state.recipe.temps[state.currentStage] || 20;
+    const points = [0.4, 0.8, 1.2, 1.6, 2.0];
+    const pointVal = points[state.pressurePoint];
+    if (pointVal === undefined) {
+      state.currentTest = null;
+      state.pressurePoint = 0;
+      return;
+    }
+
+    // обрабатываем все 10 изделий на этой точке
+    state.products.forEach((p, i) => {
+      if (p.checks.pressure === 'wait') {
+        const deviation = (Math.random() - 0.5) * 0.02; // ±0.01
+        const fail = p.outcome === 'fail_pressure' && state.pressurePoint === 3;
+        const measured = pointVal + deviation;
+        p.measurements.pressure = p.measurements.pressure || {};
+        p.measurements.pressure[tempStage + '_' + state.pressurePoint] = {
+          measured: measured.toFixed(2), deviation: (deviation / pointVal * 100).toFixed(2) + '%', ref: pointVal
+        };
+        if (fail) {
+          p.checks.pressure = 'fail';
+          p.currentAction = 'Давление не пройдено';
+          p.history.push({ time: state.simMinute, msg: `Давление ${pointVal} МПа: отклонение ${(deviation/pointVal*100).toFixed(2)}% — брак` });
+          log(`❌ Слот ${p.slot}: давление ${pointVal} МПа не пройдено`, 'err');
+        } else {
+          p.checks.pressure = 'pass';
+          p.currentAction = 'Давление ОК';
+          p.history.push({ time: state.simMinute, msg: `Давление ${pointVal} МПа: отклонение ${(deviation/pointVal*100).toFixed(2)}% — норма` });
+        }
+      }
+    });
+
+    state.pressureConfirmed = false;
+    state.pressureWaiting = true;
+    state.pressurePoint++;
+    if (state.pressurePoint >= 5) {
+      state.currentTest = null;
+      state.pressurePoint = 0;
+      state.pressureWaiting = false;
+      log('🔽 Все точки давления пройдены');
+    } else {
+      log(`🔽 Точка ${state.pressurePoint + 1}: ${points[state.pressurePoint]} МПа — ожидание подтверждения`);
+    }
+    // обновляем pressure table
+    renderPressureTable();
+  }
+
+  function tickInsulation() {
+    if (!state.isolationActive) return;
+
+    const p = state.products[state.isolationItem];
+    if (!p) {
+      // все изделия прошли
+      state.isolationActive = false;
+      state.currentTest = null;
+      state.matrixHolder = null;
+      log('🔌 Изоляция завершена');
+      return;
+    }
+
+    if (p.checks.insulation !== 'wait') {
+      state.isolationItem++;
+      if (state.isolationItem >= 10) {
+        state.isolationActive = false;
+        state.currentTest = null;
+        state.matrixHolder = null;
+        log('🔌 Изоляция завершена');
+      }
+      return;
+    }
+
+    if (state.isolationDischarging) {
+      state.isolationDischargeTimer--;
+      if (state.isolationDischargeTimer <= 0) {
+        state.isolationDischarging = false;
+        state.isolationDischargeTimer = 15;
+        const fail = p.outcome === 'fail_ins';
+        const value = fail ? (Math.random() * 10 + 5) : (Math.random() * 1000 + 20);
+        p.measurements.insulation = p.measurements.insulation || {};
+        p.measurements.insulation[state.recipe.temps[state.currentStage]] = value.toFixed(1);
+        if (fail) {
+          p.checks.insulation = 'fail';
+          p.currentAction = 'Изоляция не пройдена';
+          p.history.push({ time: state.simMinute, msg: `Изоляция: ${value.toFixed(1)} МОм < 20 МОм — брак` });
+          log(`❌ Слот ${p.slot}: изоляция ${value.toFixed(1)} МОм — брак`, 'err');
+        } else {
+          p.checks.insulation = 'pass';
+          p.currentAction = 'Изоляция ОК';
+          p.history.push({ time: state.simMinute, msg: `Изоляция: ${value.toFixed(1)} МОм — норма` });
+          log(`✅ Слот ${p.slot}: изоляция ${value.toFixed(1)} МОм — норма`, 'ok');
+        }
+        state.isolationItem++;
+        if (state.isolationItem >= 10) {
+          state.isolationActive = false;
+          state.currentTest = null;
+          state.matrixHolder = null;
+          log('🔌 Изоляция завершена');
+        } else {
+          state.isolationProgress = 0;
+          log(`🔌 Слот ${p.slot}: разряд завершён, переход к следующему`);
+        }
+      }
+      return;
+    }
+
+    // измерение
+    state.isolationProgress += 1;
+    if (state.isolationProgress >= 10) {
+      // начало разряда
+      state.isolationDischarging = true;
+      state.isolationDischargeTimer = 15;
+      log(`🔌 Слот ${p.slot}: измерение завершено, разряд 15 с`);
+    }
+  }
+
+  function tickVibration() {
+    if (!state.vibActive) return;
+    state.vibProgress++;
+    const p = state.products[state.recipe.vibItem];
+    if (!p) { state.vibActive = false; state.currentTest = null; return; }
+
+    if (state.vibProgress >= 10) {
+      const freq = 50 + Math.random() * 100;
+      const ref = freq + (Math.random() - 0.5) * 2;
+      const tms = ref + (Math.random() - 0.5) * 3;
+      const fail = p.outcome === 'fail_vib';
+      p.measurements.vibration = { freq: freq.toFixed(1), ref: ref.toFixed(1), tms: tms.toFixed(1) };
+      if (fail) {
+        p.checks.vibration = 'fail';
+        p.currentAction = 'Вибрация не пройдена';
+        p.history.push({ time: state.simMinute, msg: `Вибрация: ТМС ${tms.toFixed(1)} Гц vs эталон ${ref.toFixed(1)} Гц — брак` });
+        log(`❌ Слот ${p.slot}: вибрация не пройдена`, 'err');
+      } else {
+        p.checks.vibration = 'pass';
+        p.currentAction = 'Вибрация ОК';
+        p.history.push({ time: state.simMinute, msg: `Вибрация: ТМС ${tms.toFixed(1)} Гц vs эталон ${ref.toFixed(1)} Гц — норма` });
+        log(`✅ Слот ${p.slot}: вибрация пройдена`, 'ok');
+      }
+      // остальные пропускаем
+      state.products.forEach((pp, i) => {
+        if (i !== state.recipe.vibItem && pp.checks.vibration === 'wait') {
+          pp.checks.vibration = 'skip';
+          pp.history.push({ time: state.simMinute, msg: 'Вибрация: не выбрано для теста' });
+        }
+      });
+      state.vibActive = false;
+      state.currentTest = null;
+    }
+  }
+
+  function tickComm() {
+    if (!state.commActive) return;
+    state.commProgress++;
+    if (state.commProgress <= 5) {
+      state.commPackets += Math.floor(Math.random() * 20 + 10);
+      state.commLosses = 0;
+      state.commCrc = 0;
+    }
+    if (state.commProgress >= 5) {
+      state.products.forEach(p => {
+        if (p.checks.comm === 'wait') {
+          if (p.outcome === 'skip_comm') {
+            p.checks.comm = 'skip';
+            p.history.push({ time: state.simMinute, msg: 'Связь: пропущено по исходу' });
+          } else {
+            p.checks.comm = 'pass';
+            p.currentAction = 'Связь ОК';
+            p.history.push({ time: state.simMinute, msg: `Связь: потери 0, CRC 0 — норма` });
+          }
+        }
+      });
+      state.commActive = false;
+      state.currentTest = null;
+      log('📡 Проверка связи завершена');
+      finishRun();
+    }
+  }
+
+  function startVibration() {
+    state.currentTest = 'vibration';
+    state.vibActive = true;
+    state.vibProgress = 0;
+    state.matrixHolder = 'Вибростол';
+    log('📳 Начата проверка вибрации (приоритет матрицы)');
+  }
+
+  function startComm() {
+    state.currentTest = 'comm';
+    state.commActive = true;
+    state.commProgress = 0;
+    state.commPackets = 0;
+    state.commLosses = 0;
+    state.commCrc = 0;
+    log('📡 Начата проверка связи с помехами');
+  }
+
+  function finishRun() {
+    state.running = false;
+    state.finished = true;
+    state.currentTest = null;
+    // итоговые вердикты
+    state.products.forEach(p => {
+      const checks = Object.values(p.checks);
+      if (checks.includes('fail')) p.verdict = 'БРАК';
+      else if (checks.includes('skip')) p.verdict = 'ПРОПУСК';
+      else p.verdict = 'ГОДЕН';
+      p.status = 'done';
+    });
+    log('🏁 Прогон завершён', 'ok');
+    stopSimulation();
+    renderAllRun();
+    switchMode('report');
+  }
+
+  // ============ РЕНДЕР: ПРОГОН ============
+  function renderAllRun() {
+    renderTopBar();
+    renderProducts();
+    renderTimeline();
+    renderPressure();
+    renderInsulation();
+    renderVibration();
+    renderComm();
+    renderMatrixQueue();
+    renderDetailPanel();
+    renderBanner();
+  }
+
+  function renderTopBar() {
+    document.getElementById('tb-party').textContent = state.party.number;
+    const tempStage = state.recipe.temps[state.currentStage] || '—';
+    document.getElementById('tb-temp').textContent = state.currentTest === 'temp' || state.currentTest === 'pressure' || state.currentTest === 'insulation' ? tempStage + ' °C' : '—';
+    document.getElementById('tb-test').textContent = state.currentTest ? TEST_NAMES[state.currentTest] : (state.finished ? 'Завершён' : '—');
+    document.getElementById('tb-item').textContent = state.currentTest === 'insulation' ? (state.isolationItem + 1) + ' из 10' : (state.currentTest === 'temp' ? (state.currentItem + 1) + ' из 10' : '—');
+    document.getElementById('tb-oven').textContent = state.ovenTarget + ' / ' + state.ovenTemp.toFixed(1) + ' °C';
+    document.getElementById('tb-time').textContent = 'T+' + state.simMinute + ' мин';
+  }
+
+  function renderProducts() {
+    const grid = document.getElementById('products-grid');
+    grid.innerHTML = state.products.map((p, i) => {
+      const checksHtml = TEST_ORDER.map(t => {
+        const s = p.checks[t];
+        if (s === 'wait') return '';
+        const cls = s === 'pass' ? 'mc-ok' : (s === 'fail' ? 'mc-fail' : (s === 'skip' ? 'mc-skip' : 'mc-run'));
+        const label = t === 'temp' ? 'Т' : (t === 'pressure' ? 'Д' : (t === 'insulation' ? 'И' : (t === 'vibration' ? 'В' : 'С')));
+        return `<span class="mini-check ${cls}">${label}${s === 'pass' ? '✓' : (s === 'fail' ? '✗' : (s === 'skip' ? '—' : '…'))}</span>`;
+      }).join('');
+      return `
+        <div class="product-card ${state.selectedProduct === i ? 'selected' : ''}" tabindex="0" data-idx="${i}" role="button" aria-label="Изделие ${p.sn}">
+          <div class="pc-header"><span class="pc-slot">Слот ${p.slot}</span><span class="pc-sn">${p.sn}</span></div>
+          <div class="pc-type text-sm">${p.type} · ${p.channel}</div>
+          <div class="pc-checks">${checksHtml || '<span class="text-muted">—</span>'}</div>
+          <div class="pc-current">${p.currentAction || 'Ожидание'}</div>
+          ${p.verdict ? `<div class="pc-verdict" style="color:${p.verdict === 'ГОДЕН' ? '#27ae60' : (p.verdict === 'БРАК' ? '#e74c3c' : '#f39c12')}">${p.verdict}</div>` : ''}
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.product-card').forEach(el => {
+      el.addEventListener('click', () => {
+        state.selectedProduct = parseInt(el.dataset.idx);
+        renderProducts();
+        renderDetailPanel();
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          state.selectedProduct = parseInt(el.dataset.idx);
+          renderProducts();
+          renderDetailPanel();
+        }
+      });
+    });
+  }
+
+  function renderTimeline() {
+    const tl = document.getElementById('timeline');
+    tl.innerHTML = state.recipe.temps.map((t, i) => {
+      const active = state.currentStage === i && state.running;
+      const done = state.currentStage > i || state.finished;
+      const statusText = done ? 'Пройден' : (active ? 'Идёт' : 'Ожидание');
+      const progress = done ? 100 : (active ? Math.min(100, Math.round(state.currentItem / 10 * 100)) : 0);
+      return `
+        <div class="tl-stage ${active ? 'active' : ''} ${done ? 'done' : ''}">
+          <div class="tl-temp">${t} °C</div>
+          <div class="tl-status">${statusText}</div>
+          <div class="tl-progress"><div class="tl-progress-bar" style="width:${progress}%"></div></div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderPressure() {
+    const points = [0.4, 0.8, 1.2, 1.6, 2.0];
+    const tempStage = state.recipe.temps[state.currentStage] || 20;
+    const ppEl = document.getElementById('pressure-points');
+    ppEl.innerHTML = points.map((pt, i) => {
+      const isDone = state.currentTest === 'pressure' && i < state.pressurePoint;
+      const isCurrent = state.currentTest === 'pressure' && i === state.pressurePoint;
+      return `
+        <div class="pp-item ${isCurrent ? 'current' : ''} ${isDone ? 'done' : ''}">
+          <div class="pp-val">${pt} МПа</div>
+          <div class="pp-status">${isDone ? '✓' : (isCurrent ? '▶' : '—')}</div>
+        </div>`;
+    }).join('');
+
+    const btn = document.getElementById('btn-confirm-pressure');
+    btn.disabled = state.currentTest !== 'pressure' || !state.pressureWaiting || state.pressureConfirmed || !state.running || state.paused;
+    document.getElementById('pressure-status').textContent =
+      state.currentTest === 'pressure' && state.pressureWaiting ? 'Ожидание подтверждения' :
+      (state.currentTest === 'pressure' ? 'Измерение' : '—');
+
+    // таблица
+    const tbody = document.querySelector('#pressure-table tbody');
+    tbody.innerHTML = state.products.map(p => {
+      const m = p.measurements.pressure || {};
+      const keys = Object.keys(m);
+      const lastKey = keys[keys.length - 1];
+      const val = lastKey ? m[lastKey] : null;
+      return `
+        <tr>
+          <td>${p.slot} · ${p.sn}</td>
+          <td>${val ? val.measured + ' МПа' : '—'}</td>
+          <td>${val ? val.deviation : '—'}</td>
+          <td>${p.checks.pressure === 'pass' ? '<span class="rm-ok">OK</span>' : (p.checks.pressure === 'fail' ? '<span class="rm-fail">Брак</span>' : '—')}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function renderInsulation() {
+    const item = state.products[state.isolationItem];
+    document.getElementById('ins-item').textContent = item ? `Слот ${item.slot}: ${item.sn}` : '—';
+    const fill = document.getElementById('ins-pb-fill');
+    fill.style.width = (state.isolationProgress * 10) + '%';
+    fill.textContent = (state.isolationProgress * 10) + '%';
+
+    const dis = document.getElementById('ins-discharge');
+    const res = document.getElementById('ins-result');
+    if (state.isolationDischarging) {
+      dis.textContent = '⚡ Разряд: ' + state.isolationDischargeTimer + ' с';
+      res.textContent = '';
+    } else {
+      dis.textContent = 'Разряд: —';
+      const lastP = state.products.find(p => p.measurements.insulation);
+      if (lastP && lastP.measurements.insulation) {
+        const vals = Object.values(lastP.measurements.insulation);
+        res.textContent = 'Результат: ' + vals[vals.length - 1] + ' МОм';
+      } else {
+        res.textContent = '';
+      }
+    }
+  }
+
+  function renderVibration() {
+    const p = state.products[state.recipe.vibItem];
+    document.getElementById('vib-item-name').textContent = p ? `Слот ${p.slot}: ${p.sn}` : '—';
+    if (p && p.measurements.vibration) {
+      const v = p.measurements.vibration;
+      document.getElementById('vib-freq').textContent = v.freq + ' Гц';
+      document.getElementById('vib-ref').textContent = v.ref + ' Гц';
+      document.getElementById('vib-tms').textContent = v.tms + ' Гц';
+      document.getElementById('vib-verdict').textContent = p.checks.vibration === 'pass' ? '✅ НОРМА' : (p.checks.vibration === 'fail' ? '❌ БРАК' : '—');
+    } else {
+      document.getElementById('vib-freq').textContent = state.vibActive ? 'измерение…' : '—';
+      document.getElementById('vib-ref').textContent = '—';
+      document.getElementById('vib-tms').textContent = '—';
+      document.getElementById('vib-verdict').textContent = '—';
+    }
+  }
+
+  function renderComm() {
+    const fill = document.getElementById('comm-pb-fill');
+    const pct = state.commActive ? Math.min(100, state.commProgress * 20) : (state.finished ? 100 : 0);
+    fill.style.width = pct + '%';
+    fill.textContent = pct + '%';
+    document.getElementById('comm-packets').textContent = state.commPackets;
+    document.getElementById('comm-losses').textContent = state.commLosses;
+    document.getElementById('comm-crc').textContent = state.commCrc;
+  }
+
+  function renderMatrixQueue() {
+    const el = document.getElementById('matrix-queue');
+    let html = '';
+    if (state.matrixHolder) {
+      html += `<div class="mq-item mq-holder">🔒 ${state.matrixHolder}</div>`;
+    }
+    state.matrixQueue.forEach(q => {
+      html += `<div class="mq-item mq-waiting">⏳ ${q}</div>`;
+    });
+    if (!state.matrixHolder && state.matrixQueue.length === 0) {
+      html = '<span class="text-muted">Матрица свободна</span>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderDetailPanel() {
+    const el = document.getElementById('detail-panel');
+    if (state.selectedProduct === null) {
+      el.innerHTML = '<span class="text-muted">Выберите изделие на карточке</span>';
+      return;
+    }
+    const p = state.products[state.selectedProduct];
+    const measHtml = TEST_ORDER.map(t => {
+      const m = p.measurements[t];
+      let val = '—';
+      if (m) {
+        if (t === 'temp') {
+          const keys = Object.keys(m);
+          val = keys.map(k => `${k}°C: ${m[k].measured} (откл. ${m[k].deviation})`).join('; ');
+        } else if (t === 'pressure') {
+          const keys = Object.keys(m);
+          val = keys.map(k => `${k}: ${m[k].measured} МПа`).join('; ');
+        } else if (t === 'insulation') {
+          const keys = Object.keys(m);
+          val = keys.map(k => `${k}°C: ${m[k]} МОм`).join('; ');
+        } else if (t === 'vibration') {
+          val = `ТМС ${m.tms} Гц, эталон ${m.ref} Гц`;
+        }
+      }
+      return `<div class="dr-item"><span class="dr-label">${TEST_NAMES[t]}</span><span class="dr-value">${val}</span></div>`;
+    }).join('');
+
+    const histHtml = p.history.slice(-5).map(h => `<div class="text-sm">• ${h.msg}</div>`).join('');
+
+    el.innerHTML = `
+      <div class="detail-row mb-8">
+        <div class="dr-item"><span class="dr-label">Слот</span><span class="dr-value">${p.slot}</span></div>
+        <div class="dr-item"><span class="dr-label">Тип</span><span class="dr-value">${p.type}</span></div>
+        <div class="dr-item"><span class="dr-label">Серийный номер</span><span class="dr-value">${p.sn}</span></div>
+        <div class="dr-item"><span class="dr-label">Номинал</span><span class="dr-value">${p.nominal}</span></div>
+        <div class="dr-item"><span class="dr-label">Канал / блок</span><span class="dr-value">${p.channel}</span></div>
+        <div class="dr-item"><span class="dr-label">Вердикт</span><span class="dr-value">${p.verdict || '—'}</span></div>
+      </div>
+      <div class="detail-row mb-8">${measHtml}</div>
+      <div class="text-sm"><strong>История:</strong>${histHtml || '<span class="text-muted"> нет записей</span>'}</div>
+    `;
+  }
+
+  function renderBanner() {
+    const b = document.getElementById('run-banner');
+    if (state.stopped) {
+      b.className = 'banner active banner-alarm';
+      b.textContent = '⛔ Прогон остановлен оператором';
+    } else if (state.paused) {
+      b.className = 'banner active banner-info';
+      b.textContent = '⏸ Прогон на паузе';
+    } else if (state.finished) {
+      b.className = 'banner active banner-info';
+      b.textContent = '✅ Прогон завершён. Отчёт доступен.';
+    } else {
+      b.className = 'banner';
+    }
+  }
+
+  // ============ РЕНДЕР: ОТЧЁТ ============
+  function renderReport() {
+    // сводка
+    const passed = state.products.filter(p => p.verdict === 'ГОДЕН').length;
+    const failed = state.products.filter(p => p.verdict === 'БРАК').length;
+    const skipped = state.products.filter(p => p.verdict === 'ПРОПУСК').length;
+    const totalVerdict = failed > 0 ? 'ПАРТИЯ НЕ ПРИНЯТА' : (skipped > 0 ? 'ПАРТИЯ ПРИНЯТА С ЗАМЕЧАНИЯМИ' : 'ПАРТИЯ ГОДНА');
+    const recipeStr = [];
+    if (state.recipe.temp) recipeStr.push('Температура (' + state.recipe.temps.join(', ') + ' °C)');
+    if (state.recipe.pressure) recipeStr.push('Давление (5 точек)');
+    if (state.recipe.insulation) recipeStr.push('Изоляция (5000 В, ≥20 МОм)');
+    if (state.recipe.vibration) recipeStr.push('Вибрация (1 изделие)');
+    if (state.recipe.comm) recipeStr.push('Связь (5 мин)');
+
+    document.getElementById('report-summary').innerHTML = `
+      <div class="dr-item"><span class="dr-label">Партия</span><span class="dr-value">${state.party.number}</span></div>
+      <div class="dr-item"><span class="dr-label">Дата</span><span class="dr-value">${state.party.date}</span></div>
+      <div class="dr-item"><span class="dr-label">Оператор</span><span class="dr-value">${state.party.operator}</span></div>
+      <div class="dr-item"><span class="dr-label">Изделий</span><span class="dr-value">10</span></div>
+      <div class="dr-item"><span class="dr-label">Годен</span><span class="dr-value" style="color:#27ae60">${passed}</span></div>
+      <div class="dr-item"><span class="dr-label">Брак</span><span class="dr-value" style="color:#e74c3c">${failed}</span></div>
+      <div class="dr-item"><span class="dr-label">Пропуск</span><span class="dr-value" style="color:#f39c12">${skipped}</span></div>
+      <div class="dr-item"><span class="dr-label">Общий вердикт</span><span class="dr-value" style="font-weight:800">${totalVerdict}</span></div>
+      <div class="dr-item"><span class="dr-label">Рецепт</span><span class="dr-value">${recipeStr.join('; ')}</span></div>
+    `;
+
+    // матрица
+    const tests = TEST_ORDER.filter(t => state.recipe[t]);
+    let html = '<table><thead><tr><th>Изделие</th>';
+    tests.forEach(t => { html += `<th>${TEST_NAMES[t]}</th>`; });
+    html += '<th>Вердикт</th></tr></thead><tbody>';
+    state.products.forEach(p => {
+      html += `<tr><td>${p.slot} · ${p.sn}</td>`;
+      tests.forEach(t => {
+        const s = p.checks[t];
+        if (s === 'pass') html += '<td class="rm-ok">Пройдено</td>';
+        else if (s === 'fail') html += '<td class="rm-fail">Не пройдено</td>';
+        else if (s === 'skip') html += '<td class="rm-skip">Пропущено</td>';
+        else html += '<td class="rm-na">—</td>';
+      });
+      const vcls = p.verdict === 'ГОДЕН' ? 'rm-ok' : (p.verdict === 'БРАК' ? 'rm-fail' : 'rm-skip');
+      html += `<td class="${vcls}">${p.verdict || '—'}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('report-matrix').innerHTML = html;
+
+    // пропуски
+    const skippedList = [];
+    state.products.forEach(p => {
+      TEST_ORDER.forEach(t => {
+        if (p.checks[t] === 'skip' && state.recipe[t]) {
+          let reason = '';
+          if (t === 'vibration') reason = 'Изделие не выбрано для вибрации';
+          else if (t === 'comm') reason = 'Пропущено по исходу (нет связи)';
+          else reason = 'Не назначено';
+          skippedList.push(`Слот ${p.slot} (${p.sn}): ${TEST_NAMES[t]} — ${reason}`);
+        }
+      });
+    });
+    document.getElementById('report-skipped').innerHTML = skippedList.length > 0
+      ? skippedList.map(s => `<div class="text-sm">• ${s}</div>`).join('')
+      : '<span class="text-muted">Пропущенных проверок нет</span>';
+  }
+
+  // ============ ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ============
+  function switchMode(mode) {
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+      b.setAttribute('aria-selected', b.dataset.mode === mode);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + mode).classList.add('active');
+
+    if (mode === 'party') renderParty();
+    else if (mode === 'run') renderAllRun();
+    else if (mode === 'report') renderReport();
+  }
+
+  // ============ ОБРАБОТЧИКИ ============
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode;
+      if (mode === 'report' && !state.finished && !state.stopped) {
+        if (!confirm('Прогон ещё не завершён. Отчёт будет неполным. Продолжить?')) return;
+      }
+      switchMode(mode);
+    });
+  });
+
+  document.getElementById('btn-start').addEventListener('click', startRun);
+
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    document.getElementById('btn-pause').textContent = state.paused ? '▶ Продолжить' : '⏸ Пауза';
+    log(state.paused ? '⏸ Пауза' : '▶ Продолжение', 'warn');
+    renderBanner();
+  });
+
+  document.getElementById('btn-stop').addEventListener('click', () => {
+    if (!state.running && !state.paused) return;
+    if (!confirm('Остановить прогон? Данные сохранятся.')) return;
+    state.running = false;
+    state.stopped = true;
+    stopSimulation();
+    log('⏹ Прогон остановлен оператором', 'err');
+    state.products.forEach(p => {
+      if (!p.verdict) {
+        const checks = Object.values(p.checks);
+        if (checks.includes('fail')) p.verdict = 'БРАК';
+        else if (checks.includes('skip')) p.verdict = 'ПРОПУСК';
+        else if (checks.every(c => c === 'pass')) p.verdict = 'ГОДЕН';
+        else p.verdict = 'НЕЗАВЕРШЁН';
+      }
+    });
+    renderAllRun();
+    renderBanner();
+  });
+
+  document.getElementById('btn-confirm-pressure').addEventListener('click', () => {
+    if (state.currentTest !== 'pressure' || !state.pressureWaiting) return;
+    state.pressureConfirmed = true;
+    state.pressureWaiting = false;
+    log('🔽 Точка давления подтверждена оператором');
+    renderPressure();
+  });
+
+  // чекбоксы рецепта
+  ['chk-temp', 'chk-pressure', 'chk-insulation', 'chk-vibration', 'chk-comm'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('change', () => {
+      const key = id.replace('chk-', '');
+      state.recipe[key] = el.checked;
+    });
+  });
+
+  document.querySelectorAll('.chk-temp-val').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const vals = Array.from(document.querySelectorAll('.chk-temp-val:checked')).map(c => parseInt(c.value));
+      state.recipe.temps = vals.sort((a, b) => a - b);
+    });
+  });
+
+  document.getElementById('vib-item').addEventListener('change', (e) => {
+    state.recipe.vibItem = parseInt(e.target.value);
+  });
+
+  document.getElementById('comm-duration').addEventListener('change', (e) => {
+    state.recipe.commDuration = parseInt(e.target.value) || 5;
+  });
+
+  // ============ ИНИЦИАЛИЗАЦИЯ ============
+  initProducts();
+  renderParty();
+  log('Система готова. Партия загружена.', 'ok');
+
+})();
+</script>
+</body>
+</html>

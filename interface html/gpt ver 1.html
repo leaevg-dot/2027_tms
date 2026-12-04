@@ -1,0 +1,698 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АРМ оператора — стенд испытаний ТМС</title>
+<style>
+:root{
+ --bg:#0b1220;--panel:#131e30;--panel2:#19273b;--line:#293950;
+ --text:#e5edf7;--muted:#91a2b9;--blue:#3988f5;--cyan:#32c5d2;
+ --green:#29bd85;--red:#ed626c;--yellow:#eebc55;--white:#fff;
+ --radius:9px;font:13px "Segoe UI",Arial,sans-serif
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px "Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 13px}
+button:hover{border-color:var(--blue);background:#20334c}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.primary{background:#2469c6;border-color:#3988f5;color:white}
+button.danger{background:#702e3b;border-color:#a84855}
+button.success{background:#176a50;border-color:#249b71}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{background:#0d1929;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:7px;min-width:0;width:100%}
+input[type=checkbox]{width:auto;accent-color:var(--blue)}
+label{color:var(--muted);font-size:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:19px;font-weight:650}
+h2{font-size:14px;font-weight:650}
+h3{font-size:12px;color:#b9c9dc}
+small,.muted{color:var(--muted)}
+.top{height:58px;background:#111c2c;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:15px;position:sticky;top:0;z-index:5}
+.logo{width:32px;height:32px;border-radius:8px;background:#1f65b8;display:grid;place-items:center;font-weight:bold;font-size:16px}
+.brand{font-size:15px;font-weight:700}
+.brand small{display:block;font-size:10px;font-weight:400}
+.connection{margin-left:auto;display:flex;gap:13px;align-items:center;color:var(--muted);font-size:11px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px}
+.nav{height:46px;background:#101a29;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:5px}
+.nav button{border:0;background:transparent;color:var(--muted);border-radius:5px}
+.nav button.active{background:#203b5b;color:white}
+main{padding:16px 20px;max-width:1800px;margin:auto}
+.pagehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:12px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px;margin-bottom:12px;min-width:0}
+.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.grid{display:grid;gap:12px}
+.cols2{grid-template-columns:1fr 1fr}
+.cols3{grid-template-columns:repeat(3,1fr)}
+.cols4{grid-template-columns:repeat(4,1fr)}
+.field{display:flex;flex-direction:column;gap:5px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;color:var(--muted);font-size:11px;font-weight:500;background:#172439}
+td,th{padding:9px 8px;border-bottom:1px solid var(--line)}
+td{font-size:12px}
+tr:last-child td{border-bottom:0}
+.tablewrap{overflow-x:auto}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:5px;background:#26364b;color:#b8cce1;font-size:10px;white-space:nowrap}
+.ok{background:#174d3e;color:#73e0b5}
+.fail{background:#602d37;color:#ff9da5}
+.wait{background:#594820;color:#f2d17d}
+.info{background:#1b426a;color:#9ac8ff}
+.skip{background:#373d4c;color:#b4bdcb}
+.stat{font-size:21px;font-weight:700;margin-top:5px}
+.statlabel{font-size:11px;color:var(--muted)}
+.slotgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.slot{background:#17263a;border:1px solid var(--line);border-radius:7px;padding:10px;cursor:pointer;min-width:0}
+.slot:hover,.slot.selected{border-color:var(--blue)}
+.slot strong{font-size:14px}
+.slot .serial{font-size:11px;color:var(--muted);margin:5px 0}
+.mini{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.mini span{font-size:9px;padding:3px 5px;border-radius:3px;background:#304157}
+.mini .good{background:#176149}.mini .bad{background:#71313b}.mini .skipped{background:#414858}
+.progress{height:7px;border-radius:10px;background:#28374b;overflow:hidden}
+.progress>span{display:block;height:100%;background:var(--cyan);width:0%;transition:width .3s}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.phase{background:#17263a;padding:10px;border-radius:6px;border:1px solid var(--line)}
+.phase.active{border-color:var(--cyan);background:#173449}
+.phase.done{border-color:#247d60}
+.phasebar{display:flex;justify-content:space-between;margin-bottom:8px}
+.alert{padding:10px 12px;border-radius:6px;background:#503c1b;border:1px solid #86672b;color:#f7d58c;margin-bottom:12px}
+.alert.red{background:#522832;border-color:#99434d;color:#ffb5b9}
+.alert.green{background:#164a3a;border-color:#277a5e;color:#8ce4be}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}
+.kv span:first-child{color:var(--muted)}
+.bigvalue{font-size:23px;font-weight:700}
+.temperature{font-size:28px;font-weight:700}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button.active{background:#245d99;border-color:#3988f5}
+.log{height:190px;overflow:auto;background:#0b1524;border:1px solid var(--line);border-radius:6px;padding:7px;font:11px Consolas,monospace}
+.logline{padding:5px;border-bottom:1px solid #1b2b40;display:flex;gap:10px}
+.logtime{color:#7189a7;min-width:66px}
+.logline.error{color:#ff858d}
+.logline.warning{color:#edca76}
+.logline.good{color:#6ed4a7}
+.hidden{display:none!important}
+.checkrow{display:flex;gap:8px;align-items:center;margin:8px 0}
+.checkrow label{color:var(--text)}
+.detail{background:#0f1b2b;border:1px solid var(--line);padding:11px;border-radius:6px}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.setting{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;padding:6px 0}
+.setting label{color:var(--text)}
+.pill{color:var(--cyan);font-size:10px}
+#toast{position:fixed;bottom:20px;right:20px;background:#1e4265;border:1px solid #4388c9;padding:12px 18px;border-radius:7px;z-index:10;display:none}
+footer{padding:12px 20px;color:#667b95;font-size:10px;border-top:1px solid var(--line)}
+@media(max-width:1100px){
+ main{padding:12px}.fields{grid-template-columns:repeat(2,1fr)}
+ .slotgrid{grid-template-columns:repeat(5,minmax(120px,1fr));overflow-x:auto}
+ .cols4{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:750px){
+ .cols2,.cols3{grid-template-columns:1fr}
+ .connection{display:none}.pagehead{align-items:flex-start;flex-direction:column}
+ .slotgrid{grid-template-columns:repeat(2,1fr)}
+ .fields{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo">Т</div>
+ <div class="brand">АРМ ТМС <small>Автоматизированное рабочее место оператора</small></div>
+ <div class="connection">
+  <span><i class="dot"></i>Modbus RS-485</span>
+  <span><i class="dot"></i>Контроллер стенда</span>
+  <span id="clock">--:--:--</span>
+  <span>ОПЕРАТОР: ИВАНОВ И.И.</span>
+ </div>
+</header>
+<nav class="nav">
+ <button class="active" data-page="batch">▦ Партия</button>
+ <button data-page="run">▶ Прогон</button>
+ <button data-page="report">▤ Отчёт</button>
+ <span style="margin-left:auto" class="muted" id="runState">Стенд готов</span>
+</nav>
+<main>
+<!-- ПАРТИЯ -->
+<section id="batch" class="view">
+ <div class="pagehead">
+  <div><h1>Формирование партии</h1><small>Подготовка изделий и конфигурация испытаний</small></div>
+  <div class="actions"><span class="badge ok">● Стенд доступен</span><button onclick="resetBatch()">Сбросить мок</button></div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Паспорт партии</h2><span class="badge info">Партия ТМС-2026-041</span></div>
+  <div class="fields">
+   <div class="field"><label>Номер партии</label><input id="batchNo" value="ТМС-2026-041"></div>
+   <div class="field"><label>Дата испытаний</label><input id="batchDate" type="date" value="2026-12-04"></div>
+   <div class="field"><label>Оператор</label><input id="operator" value="Иванов И.И."></div>
+   <div class="field"><label>Количество изделий</label><input value="10" disabled></div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Изделия партии</h2><span id="homogeneity" class="badge ok">Партия однородна</span></div>
+  <div class="tablewrap">
+   <table><thead><tr><th>Слот</th><th>Тип изделия</th><th>Серийный номер</th><th>Номинал давления</th><th>Номинал температуры</th><th>Канал / блок</th><th>Статус</th></tr></thead>
+   <tbody id="batchRows"></tbody></table>
+  </div>
+  <div id="homogeneityMsg" class="muted" style="margin-top:10px">Проверка однородности: все изделия имеют одинаковые номиналы.</div>
+ </div>
+ <div class="grid cols2">
+  <div class="panel">
+   <div class="panelhead"><h2>Рецепт испытаний</h2><span class="badge info">Редактируемый</span></div>
+   <div class="grid cols2">
+    <div>
+     <h3>Контрольные проверки</h3>
+     <div class="checkrow"><input type="checkbox" id="tIns" checked><label for="tIns">Изоляция — 5000 В</label></div>
+     <div class="checkrow"><input type="checkbox" id="tTemp" checked><label for="tTemp">Температура</label></div>
+     <div class="checkrow"><input type="checkbox" id="tPress" checked><label for="tPress">Давление</label></div>
+     <div class="checkrow"><input type="checkbox" id="tVib" checked><label for="tVib">Вибрация</label></div>
+     <div class="checkrow"><input type="checkbox" id="tComm" checked><label for="tComm">Связь при помехах</label></div>
+    </div>
+    <div>
+     <h3>Температурные этапы</h3>
+     <div class="checkrow"><input type="checkbox" class="temp" value="20" checked><label>20 °C</label></div>
+     <div class="checkrow"><input type="checkbox" class="temp" value="75" checked><label>75 °C</label></div>
+     <div class="checkrow"><input type="checkbox" class="temp" value="100" checked><label>100 °C</label></div>
+     <div class="field" style="margin-top:12px"><label>Изделие для вибрации</label><select id="vibSlot"></select></div>
+    </div>
+   </div>
+   <hr>
+   <h3>Пять точек давления — номинал 1,6 МПа</h3>
+   <div class="checkrow"><input type="checkbox" id="p1" checked><label>0,4 МПа</label><input type="checkbox" id="p2" checked><label>0,8</label><input type="checkbox" id="p3" checked><label>1,2</label><input type="checkbox" id="p4" checked><label>1,6</label><input type="checkbox" id="p5" checked><label>2,0</label></div>
+   <div class="fields" style="margin-top:12px">
+    <div class="field"><label>Связь при помехах, мин</label><input type="number" id="commDuration" value="5" min="1" max="60"></div>
+    <div class="field"><label>Допуск давления, %</label><input type="number" id="pressureTol" value="0.5" min="0.01" step="0.1"></div>
+    <div class="field"><label>Допуск температуры, °C</label><input type="number" id="tempTol" value="2" min="0.1" step="0.1"></div>
+    <div class="field"><label>Изоляция, минимум МОм</label><input type="number" id="insTol" value="20" min="1"></div>
+   </div>
+   <small>Давление: допуск из паспорта, по умолчанию ±0,5%. Изоляция: мегаомметр 5000 В, предел 2 ТОм.</small>
+  </div>
+  <div>
+   <div class="panel">
+    <div class="panelhead"><h2>Готовность оборудования</h2><span class="badge ok">Проверено</span></div>
+    <div id="equipment"></div>
+    <button style="margin-top:10px" onclick="checkEquipment()">Повторить проверку</button>
+   </div>
+   <div class="panel">
+    <div class="panelhead"><h2>Архитектура стенда</h2><span class="pill">RS-485 / Modbus</span></div>
+    <div class="detail" style="text-align:center">
+     <div class="badge info">АРМ оператора / ПК</div>
+     <div style="color:var(--cyan);padding:7px">↕ Modbus RS-485</div>
+     <div class="badge info">Наземные блоки управления</div>
+     <div style="color:var(--cyan);padding:7px">↕</div>
+     <div class="badge wait">Общая релейная матрица</div>
+     <div class="grid cols3" style="margin-top:12px">
+      <div class="badge">Печь</div><div class="badge">Изоляция</div><div class="badge">Вибростол</div>
+     </div>
+     <small style="display:block;margin-top:12px">Вибростол получает приоритет в ближайшем окне между изделиями.</small>
+    </div>
+   </div>
+   <div class="panel">
+    <div class="panelhead"><h2>Контроль запуска</h2></div>
+    <div id="validation" class="muted">Проверьте рецепт и готовность оборудования.</div>
+    <button class="primary" style="width:100%;margin-top:12px" onclick="startRun()">▶ СТАРТ ИСПЫТАНИЙ</button>
+   </div>
+  </div>
+ </div>
+</section>
+<!-- ПРОГОН -->
+<section id="run" class="view hidden">
+ <div class="pagehead">
+  <div><h1>Выполнение испытаний</h1><small id="runBatch">Партия ТМС-2026-041</small></div>
+  <div class="actions">
+   <span id="stateBadge" class="badge wait">ОЖИДАНИЕ</span>
+   <button id="pauseBtn" onclick="pauseRun()">Ⅱ Пауза</button>
+   <button class="danger" onclick="stopRun()">■ Стоп</button>
+  </div>
+ </div>
+ <div id="alarm" class="alert hidden"></div>
+ <div class="panel">
+  <div class="grid cols4">
+   <div><div class="statlabel">ТЕКУЩАЯ ТЕМПЕРАТУРА</div><div class="temperature" id="currentTemp">20,0 °C</div><small id="tempTarget">Уставка: 20 °C</small></div>
+   <div><div class="statlabel">ТЕКУЩИЙ ТЕСТ</div><div class="stat" id="currentTest">Ожидание</div><small id="currentAction">Подготовка стенда</small></div>
+   <div><div class="statlabel">ОБРАБАТЫВАЕМОЕ ИЗДЕЛИЕ</div><div class="stat" id="counter">0 из 10</div><small id="currentSerial">—</small></div>
+   <div><div class="statlabel">ВРЕМЯ ПРОГОНА</div><div class="stat" id="elapsed">00:00</div><small>1 секунда = 1 минута</small></div>
+  </div>
+  <hr>
+  <div class="grid cols3">
+   <div><small>Печь — уставка</small><div class="bigvalue" id="ovenSet">20 °C</div></div>
+   <div><small>Печь — факт</small><div class="bigvalue" id="ovenFact">20,0 °C</div></div>
+   <div><small>Общий прогресс</small><div class="progress" style="margin-top:12px"><span id="overallProgress"></span></div><small id="progressLabel">0%</small></div>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Этапы температурного цикла</h2><span class="muted">20 → 75 → 100 °C</span></div>
+  <div class="timeline" id="timeline"></div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Изделия партии — оперативная карта</h2><small>Выберите изделие для просмотра измерений</small></div>
+  <div class="slotgrid" id="runSlots"></div>
+  <div class="detail" id="productDetail" style="margin-top:12px">Выберите карточку изделия для просмотра истории и результатов измерений.</div>
+ </div>
+ <div class="grid cols2">
+  <div class="panel">
+   <div class="panelhead"><h2>Контроль давления</h2><span id="pressureState" class="badge wait">Ожидание</span></div>
+   <div class="grid cols3">
+    <div><small>Задано</small><div class="bigvalue" id="pressureSet">—</div></div>
+    <div><small>Эталонный датчик</small><div class="bigvalue" id="pressureRef">—</div></div>
+    <div><small>Допуск</small><div class="bigvalue" id="pressureLimit">±0,5%</div></div>
+   </div>
+   <div class="tablewrap" style="margin-top:12px">
+    <table><thead><tr><th>Точка</th><th>Уставка</th><th>Эталон</th><th>Статус</th></tr></thead><tbody id="pressureRows"></tbody></table>
+   </div>
+   <div class="alert" style="margin-top:10px" id="pressurePrompt">Ожидание ручной установки давления оператором.</div>
+   <button class="primary" id="pressureConfirm" onclick="confirmPressure()" disabled>✓ Подтвердить точку</button>
+   <div id="pressureDeviation" class="muted" style="margin-top:10px"></div>
+  </div>
+  <div class="panel">
+   <div class="panelhead"><h2>Контроль изоляции</h2><span class="badge fail">5000 В</span></div>
+   <div class="alert red">ВНИМАНИЕ! Высокое напряжение. Не прикасаться к контактам изделия во время измерения.</div>
+   <div class="kv"><span>Изделие</span><b id="insProduct">—</b></div>
+   <div class="kv"><span>Мегаомметр</span><b>5000 В / 2 ТОм</b></div>
+   <div class="kv"><span>Результат</span><b id="insResult">Ожидание</b></div>
+   <div class="kv"><span>Разряд</span><b id="discharge">Не выполнялся</b></div>
+   <div class="progress" style="margin:12px 0"><span id="insProgress"></span></div>
+   <small id="insInfo">Ожидание команды измерения.</small>
+  </div>
+  <div class="panel">
+   <div class="panelhead"><h2>Вибрационный контроль</h2><span class="badge info">20 °C</span></div>
+   <div class="kv"><span>Изделие</span><b id="vibProduct">—</b></div>
+   <div class="kv"><span>Частота частотника</span><b id="vibFrequency">—</b></div>
+   <div class="kv"><span>Эталонный виброметр</span><b id="vibRef">—</b></div>
+   <div class="kv"><span>Канал ТМС</span><b id="vibTms">—</b></div>
+   <div class="kv"><span>Вердикт</span><b id="vibVerdict">Ожидание</b></div>
+   <div class="progress" style="margin-top:12px"><span id="vibProgress"></span></div>
+   <small>Один датчик на столе. Остальные изделия ожидают освобождения матрицы.</small>
+  </div>
+  <div class="panel">
+   <div class="panelhead"><h2>Связь при помехах</h2><span class="badge info">Источник помех ВКЛ</span></div>
+   <div class="kv"><span>Время проверки</span><b id="commTime">00:00 / 05:00</b></div>
+   <div class="kv"><span>Пакеты</span><b id="packets">0</b></div>
+   <div class="kv"><span>Потери</span><b id="losses">0</b></div>
+   <div class="kv"><span>Ошибки CRC</span><b id="crc">0</b></div>
+   <div class="progress" style="margin:12px 0"><span id="commProgress"></span></div>
+   <small>Критерий: 0 потерь и 0 ошибок CRC.</small>
+  </div>
+ </div>
+ <div class="grid cols2">
+  <div class="panel">
+   <div class="panelhead"><h2>Очередь релейной матрицы</h2><span class="badge info">Общий ресурс</span></div>
+   <div class="kv"><span>Владелец матрицы</span><b id="matrixOwner">Свободна</b></div>
+   <div class="kv"><span>Приоритетный запрос</span><b id="matrixPriority">Вибростол</b></div>
+   <div id="matrixQueue" class="muted" style="margin-top:10px">Ожидающих операций нет.</div>
+  </div>
+  <div class="panel">
+   <div class="panelhead"><h2>Журнал событий</h2><button onclick="clearLog()">Очистить</button></div>
+   <div id="eventLog" class="log"></div>
+  </div>
+ </div>
+</section>
+<!-- ОТЧЁТ -->
+<section id="report" class="view hidden">
+ <div class="pagehead">
+  <div><h1>Отчёт об испытаниях</h1><small>Результаты партии и протокол контроля</small></div>
+  <div class="actions"><button onclick="exportCSV()">↓ Excel / CSV</button><button onclick="window.print()">▤ PDF / Печать</button></div>
+ </div>
+ <div class="grid cols4">
+  <div class="panel"><div class="statlabel">ВСЕГО ИЗДЕЛИЙ</div><div class="stat" id="rTotal">10</div></div>
+  <div class="panel"><div class="statlabel">ПРОШЛИ</div><div class="stat" style="color:var(--green)" id="rPass">0</div></div>
+  <div class="panel"><div class="statlabel">НЕ ПРОШЛИ</div><div class="stat" style="color:var(--red)" id="rFail">0</div></div>
+  <div class="panel"><div class="statlabel">ПРОПУСКИ</div><div class="stat" style="color:var(--yellow)" id="rSkip">0</div></div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Сводка партии</h2><span id="reportVerdict" class="badge wait">Не завершено</span></div>
+  <div class="fields">
+   <div><small>Номер партии</small><div id="rBatch" class="stat" style="font-size:16px">—</div></div>
+   <div><small>Дата</small><div id="rDate" class="stat" style="font-size:16px">—</div></div>
+   <div><small>Оператор</small><div id="rOperator" class="stat" style="font-size:16px">—</div></div>
+   <div><small>Время прогона</small><div id="rDuration" class="stat" style="font-size:16px">00:00</div></div>
+  </div>
+  <hr>
+  <h3>Применённый рецепт</h3>
+  <div id="rRecipe" class="muted" style="margin-top:8px">—</div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Матрица результатов: изделие × проверка</h2><small>П — пройдено / Н — не пройдено / ПР — пропущено</small></div>
+  <div class="tablewrap">
+   <table><thead><tr><th>Изделие</th><th>Изоляция</th><th>Температура</th><th>Давление</th><th>Вибрация</th><th>Связь</th><th>Итог</th></tr></thead><tbody id="reportRows"></tbody></table>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="panelhead"><h2>Отклонения и пропущенные проверки</h2></div>
+  <div id="deviations" class="muted">Данные появятся после запуска.</div>
+ </div>
+ <div class="panel">
+  <h2>Итоговое заключение</h2>
+  <p id="conclusion" class="muted" style="margin-top:10px">Испытания ещё не проводились.</p>
+ </div>
+</section>
+</main>
+<footer>АРМ ТМС · Демонстрационный прототип · Моковые данные · Не предназначен для управления реальным высоковольтным оборудованием</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const $=id=>document.getElementById(id);
+const pressures=[0.4,0.8,1.2,1.6,2.0];
+const products=Array.from({length:10},(_,i)=>({
+ slot:i+1,type:i%3===0?'ТМС-2':'ТМС-1',serial:'24-'+String(i+1).padStart(4,'0'),
+ nominal:1.6,tempNominal:100,channel:'БЛ-'+String(Math.floor(i/2)+1).padStart(2,'0'),
+ status:'Ожидание',tests:{ins:'Ожидание',temp:'Ожидание',press:'Ожидание',vib:'Ожидание',comm:'Ожидание'},
+ measurements:{},history:[]
+}));
+let state='idle',timer=null,elapsed=0,selected=1,phaseIndex=0,phaseTemps=[],tasks=[],taskIndex=0;
+let currentTask=null,taskSeconds=0,taskTotal=1,pressureIndex=0,pressureRows=[],insCountdown=0;
+let pressurePointConfirmed=false,pressureTarget=0,commSeconds=0,runStarted=false,alarmText='';
+let recipe={},events=[],matrix='Свободна',pauseFlag=false;
+const outcomes={
+ ins:{1:'pass',2:'pass',3:'pass',4:'pass',5:'pass',6:'pass',7:'pass',8:'pass',9:'fail',10:'pass'},
+ temp:{1:'pass',2:'pass',3:'pass',4:'pass',5:'fail',6:'pass',7:'pass',8:'pass',9:'pass',10:'pass'},
+ press:{1:'pass',2:'pass',3:'pass',4:'fail',5:'pass',6:'pass',7:'pass',8:'pass',9:'pass',10:'pass'},
+ vib:{1:'pass',2:'pass',3:'pass',4:'pass',5:'pass',6:'pass',7:'pass',8:'pass',9:'pass',10:'pass'},
+ comm:{1:'pass',2:'pass',3:'pass',4:'pass',5:'pass',6:'pass',7:'pass',8:'pass',9:'pass',10:'pass'}
+};
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
+function log(s,type=''){const d=new Date();const time=d.toLocaleTimeString('ru-RU');events.unshift({time,s,type});if(events.length>150)events.pop();renderLog()}
+function renderLog(){$('eventLog').innerHTML=events.map(e=>`<div class="logline ${e.type}"><span class="logtime">${e.time}</span><span>${e.s}</span></div>`).join('')}
+function clearLog(){events=[];renderLog()}
+function switchPage(p){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='report')renderReport()}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
+function renderBatch(){
+ $('batchRows').innerHTML=products.map(p=>`<tr>
+ <td>${p.slot}</td>
+ <td><select onchange="editProduct(${p.slot},'type',this.value)"><option ${p.type==='ТМС-1'?'selected':''}>ТМС-1</option><option ${p.type==='ТМС-2'?'selected':''}>ТМС-2</option></select></td>
+ <td><input value="${p.serial}" onchange="editProduct(${p.slot},'serial',this.value)"></td>
+ <td><select onchange="editProduct(${p.slot},'nominal',this.value)">${[0.6,1.0,1.6,2.5].map(x=>`<option value="${x}" ${p.nominal===x?'selected':''}>${x.toFixed(1)} МПа</option>`).join('')}</select></td>
+ <td><select onchange="editProduct(${p.slot},'tempNominal',this.value)">${[100,150,200].map(x=>`<option value="${x}" ${p.tempNominal===x?'selected':''}>${x} °C</option>`).join('')}</select></td>
+ <td>${p.channel}</td><td><span class="badge ${p.status==='Ожидание'?'wait':'info'}">${p.status}</span></td></tr>`).join('');
+ $('vibSlot').innerHTML=products.map(p=>`<option value="${p.slot}">${p.slot} — ${p.serial}</option>`).join('');
+ checkHomogeneity();
+}
+function editProduct(n,k,v){let p=products[n-1];p[k]=k==='nominal'||k==='tempNominal'?Number(v):v;checkHomogeneity()}
+function checkHomogeneity(){
+ const a=new Set(products.map(p=>p.nominal)),b=new Set(products.map(p=>p.tempNominal));
+ let good=a.size===1&&b.size===1;
+ $('homogeneity').className='badge '+(good?'ok':'fail');
+ $('homogeneity').textContent=good?'Партия однородна':'Ошибка однородности';
+ $('homogeneityMsg').textContent=good?`Все изделия: ${products[0].nominal} МПа, температурный номинал ${products[0].tempNominal} °C.`:'ОШИБКА: разные номиналы давления или температуры. Формирование партии запрещено.';
+ return good;
+}
+function equipmentList(){
+ const items=[['ПК / Modbus RS-485','Связь установлена'],['Блоки управления 01–05','Связь установлена'],['Релейная матрица','Свободна'],['Термокамера','Готова'],['Мегаомметр 5000 В','Готов'],['Эталонный датчик давления','На связи'],['Эталонный виброметр','На связи'],['Источник помех','Готов']];
+ $('equipment').innerHTML=items.map(x=>`<div class="kv"><span>${x[0]}</span><span class="badge ok">● ${x[1]}</span></div>`).join('');
+}
+function checkEquipment(){equipmentList();toast('Проверка готовности выполнена');log('Проверка оборудования: все узлы доступны','good')}
+function getRecipe(){
+ return {ins:$('tIns').checked,temp:$('tTemp').checked,press:$('tPress').checked,vib:$('tVib').checked,comm:$('tComm').checked,
+ temps:[...document.querySelectorAll('.temp:checked')].map(x=>Number(x.value)),
+ points:pressures.filter((x,i)=>$('p'+(i+1)).checked),vibSlot:Number($('vibSlot').value),
+ commDuration:Math.max(1,Number($('commDuration').value)||5),
+ pressureTol:Number($('pressureTol').value)||0.5,tempTol:Number($('tempTol').value)||2,insTol:Number($('insTol').value)||20};
+}
+function startRun(){
+ if(state==='running'||state==='paused'){toast('Прогон уже запущен');return}
+ if(!checkHomogeneity()){toast('Запуск запрещён: неоднородная партия');return}
+ recipe=getRecipe();
+ if(!recipe.ins&&!recipe.temp&&!recipe.press&&!recipe.vib&&!recipe.comm){toast('Выберите хотя бы одну проверку');return}
+ if((recipe.temp||recipe.ins||recipe.press)&&!recipe.temps.length){toast('Не выбраны температуры');return}
+ if(recipe.press&&!recipe.points.length){toast('Не выбраны точки давления');return}
+ if(recipe.ins&&!confirm('ВНИМАНИЕ! Изоляция проверяется напряжением 5000 В. Подтверждаете готовность и безопасную зону?'))return;
+ if(recipe.temps.length&&!recipe.temp&&!recipe.ins&&!recipe.press){toast('Температурные этапы не нужны без температурных тестов');}
+ $('runBatch').textContent='Партия '+$('batchNo').value;
+ buildTasks();elapsed=0;taskIndex=0;phaseIndex=0;runStarted=true;pauseFlag=false;state='running';
+ products.forEach(p=>{p.status='В работе';p.history=[];Object.keys(p.tests).forEach(k=>p.tests[k]='Ожидание');});
+ switchPage('run');log('Старт партии '+$('batchNo').value,'good');log('Проверка высокого напряжения подтверждена','warning');
+ beginTask();renderRun();timer=setInterval(tick,1000);updateState();
+}
+function buildTasks(){
+ tasks=[];
+ const add=(kind,temp,slot,extra={})=>tasks.push({kind,temp,slot,...extra});
+ recipe.temps.forEach(t=>{
+  if(recipe.ins)products.forEach(p=>add('ins',t,p.slot));
+  if(recipe.temp)products.forEach(p=>add('temp',t,p.slot));
+  if(recipe.press)recipe.points.forEach((v,i)=>add('press',t,0,{pressure:v,point:i+1}));
+ });
+ if(recipe.vib)add('vib',20,recipe.vibSlot);
+ if(recipe.comm)add('comm',0,0);
+}
+function beginTask(){
+ if(taskIndex>=tasks.length){finishRun();return}
+ currentTask=tasks[taskIndex];taskSeconds=0;pressurePointConfirmed=false;
+ let t=currentTask;
+ phaseIndex=recipe.temps.indexOf(t.temp);
+ if(t.kind==='press'){pressureTarget=t.pressure;pressureIndex=t.point-1;pressureRows=recipe.points.map(x=>({x,status:'Ожидание',ref:'—'}));}
+ if(t.kind==='comm')commSeconds=0;
+ if(t.kind==='ins'){insCountdown=0;}
+ matrix=t.kind==='vib'?'Вибростол':t.kind==='ins'?'Изоляция':t.kind==='comm'?'Связь':'Печь';
+ taskTotal=t.kind==='ins'?3:t.kind==='temp'?3:t.kind==='press'?1:t.kind==='vib'?10:recipe.commDuration*60;
+ let names={ins:'Изоляция',temp:'Температура',press:'Давление',vib:'Вибрация',comm:'Связь при помехах'};
+ $('currentTest').textContent=names[t.kind];
+ $('currentAction').textContent=t.kind==='press'?'Ожидание подтверждения оператора':t.kind==='ins'?'Измерение / разряд':t.kind==='vib'?'Работа вибростола':'Выполнение';
+ $('counter').textContent=(t.slot||1)+' из 10';
+ $('currentSerial').textContent=t.slot?products[t.slot-1].serial:'Вся партия';
+ $('ovenSet').textContent=t.temp?t.temp+' °C':'—';
+ $('tempTarget').textContent='Уставка: '+(t.temp||'—')+' °C';
+ $('pressureSet').textContent=t.kind==='press'?t.pressure.toFixed(1)+' МПа':'—';
+ $('pressureConfirm').disabled=t.kind!=='press';
+ if(t.kind==='press')renderPressure();
+ $('insProduct').textContent=t.kind==='ins'?products[t.slot-1].serial:'—';
+ $('insResult').textContent=t.kind==='ins'?'Измерение':'Ожидание';
+ $('insInfo').textContent=t.kind==='ins'?'Измерение сопротивления изоляции':'Ожидание команды';
+ $('insProgress').style.width='0%';
+ $('discharge').textContent='Не выполнялся';
+ $('vibProduct').textContent=t.kind==='vib'?products[t.slot-1].serial:'—';
+ $('vibFrequency').textContent=t.kind==='vib'?'25 Гц':'—';
+ $('vibRef').textContent='—';$('vibTms').textContent='—';$('vibVerdict').textContent='Ожидание';
+ $('commTime').textContent='00:00 / '+String(recipe.commDuration).padStart(2,'0')+':00';
+ $('pressurePrompt').textContent=t.kind==='press'?'Установите давление '+t.pressure.toFixed(1)+' МПа вручную и подтвердите точку.':'Давление не выполняется.';
+ $('matrixOwner').textContent=matrix;
+ $('matrixQueue').textContent=t.kind==='vib'?'Вибростол получил приоритет. Печь ожидает ближайшее окно.':t.kind==='ins'?'Матрица заблокирована измерением изоляции.':'Матрица занята текущей операцией.';
+ log('Этап: '+names[t.kind]+(t.temp?' при '+t.temp+' °C':'')+(t.slot?' — '+products[t.slot-1].serial:''),'');
+ renderTimeline();
+}
+function tick(){
+ if(state!=='running')return;
+ elapsed++;taskSeconds++;
+ let t=currentTask;
+ if(t.temp){
+  let fact=20+(t.temp-20)*Math.min(1,taskSeconds/12);
+  $('currentTemp').textContent=fact.toFixed(1).replace('.',',')+' °C';
+  $('ovenFact').textContent=fact.toFixed(1).replace('.',',')+' °C';
+ }else if(!recipe.temps.length){$('currentTemp').textContent='20,0 °C'}
+ if(t.kind==='press'){
+  $('pressureRef').textContent=(t.pressure*(1+Math.sin(taskSeconds)*0.0007)).toFixed(3)+' МПа';
+  if(!pressurePointConfirmed&&taskSeconds>30&&taskSeconds%60===0){
+   alarmText='Ожидается ручное подтверждение давления '+t.pressure+' МПа';
+   $('alarm').textContent='⚠ '+alarmText;$('alarm').classList.remove('hidden');
+   log('Ожидание подтверждения давления. Прогон приостановлен по технологическому условию.','warning');
+  }
+  if(!pressurePointConfirmed){renderRun();return}
+ }
+ if(t.kind==='ins'){
+  if(taskSeconds<=3){
+   $('insProgress').style.width=(taskSeconds/3*70)+'%';
+   $('insResult').textContent='Измерение...';
+  }else{
+   let remaining=15-(taskSeconds-3);
+   $('discharge').textContent='Разряд: '+Math.max(0,remaining)+' с';
+   $('insProgress').style.width=(70+(taskSeconds-3)/15*30)+'%';
+   $('insInfo').textContent='Обязательный разряд после измерения';
+  }
+ }
+ if(t.kind==='temp')$('currentAction').textContent='Снимок эталона: '+taskSeconds+' / 3 мин';
+ if(t.kind==='vib'){
+  $('vibRef').textContent=(4.50+Math.sin(taskSeconds)*0.03).toFixed(2)+' мм/с';
+  $('vibTms').textContent=(4.48+Math.sin(taskSeconds)*0.04).toFixed(2)+' мм/с';
+  $('vibProgress').style.width=(taskSeconds/10*100)+'%';
+ }
+ if(t.kind==='comm'){
+  commSeconds++;
+  let packets=commSeconds*60;
+  $('packets').textContent=packets;
+  $('losses').textContent=commSeconds>130?1:0;
+  $('crc').textContent=commSeconds>220?1:0;
+  $('commTime').textContent=String(Math.floor(commSeconds/60)).padStart(2,'0')+':'+String(commSeconds%60).padStart(2,'0')+' / '+String(recipe.commDuration).padStart(2,'0')+':00';
+  $('commProgress').style.width=(commSeconds/(recipe.commDuration*60)*100)+'%';
+ }
+ if(taskSeconds>=taskTotal+(t.kind==='ins'?15:0)){
+  completeTask();
+ }
+ renderRun();
+ updateState();
+}
+function confirmPressure(){
+ if(state!=='running'||currentTask?.kind!=='press')return;
+ pressurePointConfirmed=true;
+ let t=currentTask,ref=t.pressure*(1+(t.point===3?0.008:0.001));
+ $('pressureRows').querySelectorAll('tr')[t.point-1].innerHTML=`<td>${t.point}</td><td>${t.pressure.toFixed(1)}</td><td>${ref.toFixed(3)}</td><td><span class="badge ${t.point===3?'fail':'ok'}">${t.point===3?'Не пройдено':'Пройдено'}</span></td>`;
+ $('pressurePrompt').textContent='Точка подтверждена оператором. Считываются данные всех изделий.';
+ $('pressureState').textContent='Подтверждена';
+ $('pressureConfirm').disabled=true;
+ log('Оператор подтвердил точку давления '+t.pressure.toFixed(1)+' МПа','good');
+ alarmText='';$('alarm').classList.add('hidden');
+}
+function renderPressure(){
+ $('pressureRows').innerHTML=recipe.points.map((x,i)=>`<tr><td>${i+1}</td><td>${x.toFixed(1)}</td><td>—</td><td><span class="badge wait">Ожидание</span></td></tr>`).join('');
+ $('pressureState').textContent='Ручной режим';
+ $('pressureLimit').textContent='±'+recipe.pressureTol+'%';
+ $('pressureRef').textContent='—';
+ $('pressureDeviation').textContent='Отклонения изделий рассчитываются после подтверждения.';
+}
+function completeTask(){
+ let t=currentTask,p=t.slot?products[t.slot-1]:null;
+ if(t.kind==='ins'){
+  let result=outcomes.ins[t.slot];
+  p.tests.ins=result==='pass'?'Пройдено':'Не пройдено';
+  p.measurements['Изоляция '+t.temp+'°C']=result==='pass'?'125 МОм':'12 МОм';
+  $('insResult').textContent=result==='pass'?'125 МОм — ПРОЙДЕНО':'12 МОм — НЕ ПРОЙДЕНО';
+  $('discharge').textContent='Разряд завершён';
+  log(p.serial+': изоляция '+(result==='pass'?'125 МОм':'12 МОм')+'; разряд 15 с',result==='pass'?'good':'error');
+ }
+ if(t.kind==='temp'){
+  let result=outcomes.temp[t.slot];
+  let val=result==='pass'?t.temp+0.4:t.temp+3.1;
+  p.measurements['Температура '+t.temp+'°C']=val.toFixed(1)+' °C';
+  if(result==='fail')p.tests.temp='Не пройдено';else if(p.tests.temp!=='Не пройдено')p.tests.temp='Пройдено';
+  p.history.push(t.temp+' °C: эталон '+val.toFixed(1)+' °C');
+  log(p.serial+': температура '+val.toFixed(1)+' °C',result==='pass'?'good':'error');
+ }
+ if(t.kind==='press'){
+  products.forEach((x,i)=>{
+   let result=outcomes.press[x.slot];
+   if(result==='fail')x.tests.press='Не пройдено';else if(x.tests.press!=='Не пройдено')x.tests.press='Пройдено';
+   x.measurements['Давление '+t.pressure+' МПа']=result==='fail'?'Отклонение +0,8%':'В допуске';
+  });
+  log('Точка давления '+t.pressure+' МПа завершена. Обработано 10 изделий','good');
+ }
+ if(t.kind==='vib'){
+  let result=outcomes.vib[t.slot];
+  p.tests.vib='Пройдено';
+  p.measurements['Вибрация']='4,50 мм/с';
+  $('vibVerdict').textContent='ПРОЙДЕНО';
+  log('Вибрационный контроль '+p.serial+': пройдено','good');
+ }
+ if(t.kind==='comm'){
+  products.forEach(x=>{x.tests.comm='Пройдено'});
+  products[7].tests.comm='Пропущено';
+  products[7].history.push('Связь: пропущено — имитация таймаута');
+  $('losses').textContent='0';$('crc').textContent='0';
+  log('Связь при помехах: 5 минут, потери 0, CRC 0','good');
+ }
+ if(p){p.status='Проверено';p.history.push(t.kind+' завершено')}
+ taskIndex++;
+ beginTask();
+}
+function finishRun(){
+ clearInterval(timer);timer=null;state='finished';matrix='Свободна';
+ products.forEach(p=>{
+  if(p.tests.vib==='Ожидание'&&recipe.vib)p.tests.vib='Пропущено';
+  if(p.tests.comm==='Ожидание'&&recipe.comm)p.tests.comm='Пропущено';
+  if(p.tests.ins==='Ожидание'&&recipe.ins)p.tests.ins='Пропущено';
+  if(p.tests.temp==='Ожидание'&&recipe.temp)p.tests.temp='Пропущено';
+  if(p.tests.press==='Ожидание'&&recipe.press)p.tests.press='Пропущено';
+  if(!recipe.ins)p.tests.ins='Пропущено';
+  if(!recipe.temp)p.tests.temp='Пропущено';
+  if(!recipe.press)p.tests.press='Пропущено';
+  if(!recipe.vib)p.tests.vib='Пропущено';
+  if(!recipe.comm)p.tests.comm='Пропущено';
+  p.status='Завершено';
+ });
+ $('currentTest').textContent='Завершено';$('currentAction').textContent='Прогон завершён';
+ $('matrixOwner').textContent='Свободна';$('matrixQueue').textContent='Все операции завершены.';
+ $('alarm').classList.add('hidden');
+ log('Прогон завершён. Данные сохранены в отчёте.','good');
+ updateState();renderRun();renderReport();toast('Испытания завершены. Отчёт готов.');
+}
+function pauseRun(){
+ if(state==='running'){state='paused';clearInterval(timer);timer=null;log('Прогон приостановлен','warning')}
+ else if(state==='paused'){state='running';timer=setInterval(tick,1000);log('Прогон продолжен','good')}
+ updateState();
+}
+function stopRun(){
+ if(!['running','paused'].includes(state))return;
+ if(!confirm('Остановить испытания? Уже полученные результаты сохранятся.'))return;
+ clearInterval(timer);timer=null;state='stopped';matrix='Свободна';
+ products.forEach(p=>{if(p.status==='В работе')p.status='Остановлено'});
+ log('Аварийная остановка оператором. Результаты сохранены.','error');
+ $('alarm').textContent='■ Прогон остановлен оператором. Данные сохранены.';$('alarm').classList.remove('hidden');
+ updateState();renderRun();renderReport();
+}
+function updateState(){
+ const labels={idle:'ОЖИДАНИЕ',running:'● ВЫПОЛНЕНИЕ',paused:'Ⅱ ПАУЗА',finished:'ЗАВЕРШЕНО',stopped:'ОСТАНОВЛЕНО'};
+ $('stateBadge').textContent=labels[state];$('runState').textContent=labels[state];
+ $('pauseBtn').textContent=state==='paused'?'▶ Продолжить':'Ⅱ Пауза';
+ $('pauseBtn').disabled=!['running','paused'].includes(state);
+ $('elapsed').textContent=String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0');
+}
+function renderTimeline(){
+ $('timeline').innerHTML=(recipe.temps.length?recipe.temps:[20]).map((t,i)=>{
+  let completed=tasks.slice(0,taskIndex).some(x=>x.temp===t);
+  let active=currentTask?.temp===t;
+  let count=tasks.filter(x=>x.temp===t).length;
+  let done=tasks.slice(0,taskIndex).filter(x=>x.temp===t).length;
+  return `<div class="phase ${active?'active':completed?'done':''}"><div class="phasebar"><b>${t} °C</b><span>${completed?'✓':active?'В работе':'Ожидание'}</span></div><div class="progress"><span style="width:${count?done/count*100:0}%"></span></div><small>${done} / ${count} операций</small></div>`;
+ }).join('');
+}
+function renderRun(){
+ let done=taskIndex,total=tasks.length;
+ $('overallProgress').style.width=(total?done/total*100:0)+'%';
+ $('progressLabel').textContent=Math.round(total?done/total*100:0)+'% · '+done+' / '+total+' операций';
+ $('runSlots').innerHTML=products.map(p=>{
+  const st=k=>p.tests[k]==='Пройдено'?'good':p.tests[k]==='Не пройдено'?'bad':p.tests[k]==='Пропущено'?'skipped':'';
+  return `<div class="slot ${selected===p.slot?'selected':''}" onclick="selectProduct(${p.slot})"><div style="display:flex;justify-content:space-between"><strong>Слот ${p.slot}</strong><span class="badge ${p.status==='Завершено'?'ok':p.status==='Остановлено'?'fail':'wait'}">${p.status}</span></div><div class="serial">${p.serial} · ${p.type}</div><div class="mini"><span class="${st('ins')}">ИЗ</span><span class="${st('temp')}">Т</span><span class="${st('press')}">Д</span><span class="${st('vib')}">В</span></div><small>${p.tests.comm==='Пройдено'?'Связь ✓':p.tests.comm==='Пропущено'?'Связь —':'Связь …'}</small><div style="margin-top:6px;font-size:10px;color:var(--muted)">Вердикт: ${verdict(p)}</div></div>`;
+ }).join('');
+ renderDetail();
+ renderTimeline();
+}
+function verdict(p){
+ let vals=Object.values(p.tests);
+ if(vals.includes('Не пройдено'))return 'НЕ ПРОЙДЕНО';
+ if(vals.every(x=>x==='Пропущено'))return 'НЕТ ДАННЫХ';
+ if(vals.includes('Ожидание'))return 'В ПРОЦЕССЕ';
+ if(vals.includes('Пропущено'))return 'НЕПОЛНЫЙ';
+ return 'ПРОЙДЕНО';
+}
+function selectProduct(n){selected=n;renderRun()}
+function renderDetail(){
+ let p=products[selected-1];
+ $('productDetail').innerHTML=`<div class="panelhead"><b>${p.serial} · ${p.type}</b><span class="badge ${verdict(p)==='ПРОЙДЕНО'?'ok':verdict(p)==='НЕ ПРОЙДЕНО'?'fail':'wait'}">${verdict(p)}</span></div>
+ <div class="grid cols2"><div><h3>Статусы проверок</h3>${Object.entries({Изоляция:p.tests.ins,Температура:p.tests.temp,Давление:p.tests.press,Вибрация:p.tests.vib,Связь:p.tests.comm}).map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+ <div><h3>Измерения</h3>${Object.entries(p.measurements).length?Object.entries(p.measurements).map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join(''):'<small>Измерений пока нет</small>'}<hr><h3>История</h3>${p.history.slice(-6).map(x=>`<div class="muted" style="padding:4px 0">• ${x}</div>`).join('')||'<small>История пуста</small>'}</div></div>`;
+}
+function renderReport(){
+ $('rBatch').textContent=$('batchNo').value;$('rDate').textContent=$('batchDate').value;
+ $('rOperator').textContent=$('operator').value;$('rDuration').textContent=$('elapsed').textContent;
+ let pass=0,fail=0,skip=0;
+ products.forEach(p=>{let v=verdict(p);if(v==='ПРОЙДЕНО')pass++;else if(v==='НЕ ПРОЙДЕНО')fail++;else if(v==='НЕПОЛНЫЙ'||v==='НЕТ ДАННЫХ')skip++;});
+ $('rTotal').textContent=products.length;$('rPass').textContent=pass;$('rFail').textContent=fail;$('rSkip').textContent=skip;
+ $('reportVerdict').textContent=state==='finished'?(fail?'НЕ УСПЕШНО':'ЗАВЕРШЕНО'):state==='stopped'?'ОСТАНОВЛЕНО':'ЧЕРНОВИК';
+ $('reportVerdict').className='badge '+(fail?'fail':state==='finished'?'ok':'wait');
+ $('rRecipe').textContent=recipe.temps?.length?`Температуры: ${recipe.temps.join(' / ')} °C. Проверки: ${Object.entries({Изоляция:recipe.ins,Температура:recipe.temp,Давление:recipe.press,Вибрация:recipe.vib,Связь:recipe.comm}).filter(x=>x[1]).map(x=>x[0]).join(', ')}. Давление: ${recipe.points.join(' / ')} МПа. Связь: ${recipe.commDuration} мин.`:'Рецепт не запускался.';
+ $('reportRows').innerHTML=products.map(p=>{
+  const cell=k=>{let v=p.tests[k];return `<span class="badge ${v==='Пройдено'?'ok':v==='Не пройдено'?'fail':v==='Пропущено'?'skip':'wait'}">${v==='Пройдено'?'П':v==='Не пройдено'?'Н':v==='Пропущено'?'ПР':'—'}</span>`};
+  return `<tr><td>${p.serial}</td><td>${cell('ins')}</td><td>${cell('temp')}</td><td>${cell('press')}</td><td>${cell('vib')}</td><td>${cell('comm')}</td><td><b>${verdict(p)}</b></td></tr>`;
+ }).join('');
+ let issues=[];
+ products.forEach(p=>Object.entries(p.tests).forEach(([k,v])=>{if(v==='Не пройдено'||v==='Пропущено')issues.push(`<div class="kv"><span>${p.serial} · ${k}</span><span class="badge ${v==='Не пройдено'?'fail':'skip'}">${v}${v==='Пропущено'?' — проверка не выполнялась':''}</span></div>`)}));
+ $('deviations').innerHTML=issues.join('')||'Отклонений и пропусков нет.';
+ $('conclusion').textContent=state==='finished'?`По партии ${$('batchNo').value}: испытано ${products.length} изделий. Пройдено: ${pass}, не пройдено: ${fail}, неполных результатов: ${skip}. ${fail||skip?'Партия не может считаться полностью соответствующей требованиям. Требуется анализ отклонений.':'Все выполненные проверки соответствуют установленным критериям.'}`:state==='stopped'?'Испытания остановлены. Результаты частичные. Необходимо продолжить или оформить решение по незавершённым операциям.':'Отчёт содержит текущие данные. Итоговое заключение формируется после завершения прогона.';
+}
+function exportCSV(){
+ let rows=[['Серийный номер','Тип','Изоляция','Температура','Давление','Вибрация','Связь','Итог']];
+ products.forEach(p=>rows.push([p.serial,p.type,p.tests.ins,p.tests.temp,p.tests.press,p.tests.vib,p.tests.comm,verdict(p)]));
+ let csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(';')).join('\r\n');
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Отчет_'+$('batchNo').value+'.csv';a.click();URL.revokeObjectURL(a.href);
+ toast('Таблица выгружена в CSV для Excel');
+}
+function resetBatch(){
+ if(!confirm('Сбросить демонстрационные данные?'))return;
+ clearInterval(timer);timer=null;state='idle';elapsed=0;taskIndex=0;runStarted=false;
+ location.reload();
+}
+function updateClock(){$('clock').textContent=new Date().toLocaleTimeString('ru-RU')}
+setInterval(updateClock,1000);updateClock();
+renderBatch();equipmentList();renderLog();renderReport();
+</script>
+</body>
+</html>

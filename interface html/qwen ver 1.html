@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>TestBench — Система испытаний ТМС</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #1e1e1e;
+    color: #e0e0e0;
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ===== Боковое меню ===== */
+  .sidebar {
+    width: 220px;
+    background: #252526;
+    border-right: 1px solid #3c3c3c;
+    display: flex;
+    flex-direction: column;
+  }
+  .logo {
+    padding: 20px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #4ec9b0;
+    border-bottom: 1px solid #3c3c3c;
+  }
+  .logo small { display: block; font-size: 11px; color: #888; font-weight: normal; }
+  .menu { flex: 1; padding: 10px 0; }
+  .menu-item {
+    padding: 12px 20px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .menu-item:hover { background: #2a2d2e; }
+  .menu-item.active {
+    background: #37373d;
+    border-left-color: #4ec9b0;
+    color: #fff;
+  }
+  .menu-item .icon { margin-right: 10px; }
+
+  /* ===== Основная область ===== */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===== Верхняя панель ===== */
+  .topbar {
+    height: 50px;
+    background: #2d2d30;
+    border-bottom: 1px solid #3c3c3c;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    justify-content: space-between;
+  }
+  .page-title { font-size: 16px; font-weight: 600; }
+  .status-block { display: flex; gap: 15px; align-items: center; }
+  .status-indicator {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px;
+  }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #4ec9b0;
+    box-shadow: 0 0 6px #4ec9b0;
+  }
+  .dot.red { background: #f48771; box-shadow: 0 0 6px #f48771; }
+  .dot.yellow { background: #dcdcaa; box-shadow: 0 0 6px #dcdcaa; }
+
+  .btn {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .btn-stop {
+    background: #c72e2e;
+    color: white;
+    padding: 8px 18px;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+  .btn-stop:hover { background: #e04040; }
+  .btn-primary { background: #0e639c; color: white; }
+  .btn-primary:hover { background: #1177bb; }
+  .btn-secondary { background: #3c3c3c; color: #e0e0e0; }
+  .btn-secondary:hover { background: #505050; }
+  .btn-success { background: #16825d; color: white; }
+  .btn-success:hover { background: #1a9d6f; }
+
+  /* ===== Контент страниц ===== */
+  .content {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ===== Панель управления партией ===== */
+  .batch-header {
+    background: #252526;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 20px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 20px;
+    align-items: center;
+  }
+  .batch-info h2 {
+    font-size: 20px;
+    color: #4ec9b0;
+    margin-bottom: 5px;
+  }
+  .batch-info p {
+    font-size: 13px;
+    color: #888;
+  }
+  .batch-stats {
+    display: flex;
+    gap: 30px;
+  }
+  .stat-item {
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: 300;
+    color: #4ec9b0;
+    font-family: 'Consolas', monospace;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .oven-control {
+    background: #1e1e1e;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 15px;
+    text-align: center;
+  }
+  .oven-temp {
+    font-size: 36px;
+    font-weight: 300;
+    color: #f48771;
+    font-family: 'Consolas', monospace;
+  }
+  .oven-target {
+    font-size: 12px;
+    color: #888;
+    margin-top: 5px;
+  }
+  .oven-status {
+    font-size: 11px;
+    color: #dcdcaa;
+    margin-top: 8px;
+  }
+
+  /* ===== Матрица устройств ===== */
+  .devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .device-card {
+    background: #252526;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .device-card:hover {
+    border-color: #4ec9b0;
+    transform: translateY(-2px);
+  }
+  .device-card.selected {
+    border-color: #4ec9b0;
+    box-shadow: 0 0 10px rgba(78, 201, 176, 0.3);
+  }
+  .device-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .device-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .device-status {
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .status-pass { background: #1e4d2b; color: #4ec9b0; }
+  .status-fail { background: #5a1d1d; color: #f48771; }
+  .status-running { background: #094771; color: #9cdcfe; }
+  .status-waiting { background: #3c3c3c; color: #888; }
+
+  .device-tests {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .test-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .test-icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+  .test-icon.pass { background: #4ec9b0; color: #1e1e1e; }
+  .test-icon.fail { background: #f48771; color: #1e1e1e; }
+  .test-icon.running { background: #9cdcfe; color: #1e1e1e; animation: pulse 1.5s infinite; }
+  .test-icon.waiting { background: #3c3c3c; color: #888; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .device-progress {
+    margin-top: 12px;
+    height: 6px;
+    background: #3c3c3c;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .device-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4ec9b0, #3aa088);
+    transition: width 0.3s;
+  }
+
+  /* ===== Детали устройства ===== */
+  .device-details {
+    background: #252526;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    padding: 20px;
+    margin-top: 20px;
+  }
+  .details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #3c3c3c;
+  }
+  .details-title {
+    font-size: 18px;
+    color: #4ec9b0;
+  }
+
+  .test-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .timeline-item {
+    display: grid;
+    grid-template-columns: 100px 1fr 150px;
+    gap: 15px;
+    align-items: center;
+    padding: 12px;
+    background: #1e1e1e;
+    border-radius: 4px;
+  }
+  .timeline-temp {
+    font-size: 18px;
+    font-weight: 600;
+    color: #f48771;
+    text-align: center;
+  }
+  .timeline-tests {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .timeline-test {
+    padding: 6px 12px;
+    background: #252526;
+    border: 1px solid #3c3c3c;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+  .timeline-test.pass { border-color: #4ec9b0; color: #4ec9b0; }
+  .timeline-test.fail { border-color: #f48771; color: #f48771; }
+  .timeline-test.running { border-color: #9cdcfe; color: #9cdcfe; }
+  .timeline-status {
+    text-align: right;
+    font-size: 12px;
+    color: #888;
+  }
+
+  /* ===== Модальное окно ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal {
+    background: #252526;
+    border: 1px solid #3c3c3c;
+    border-radius: 6px;
+    width: 700px;
+    max-width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #3c3c3c;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h2 {
+    font-size: 18px;
+    color: #4ec9b0;
+  }
+  .modal-close {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+  }
+  .modal-close:hover { color: #e0e0e0; }
+  .modal-body {
+    padding: 20px;
+  }
+  .modal-footer {
+    padding: 15px 20px;
+    border-top: 1px solid #3c3c3c;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* ===== Форма ===== */
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 15px;
+  }
+  .form-group {
+    margin-bottom: 15px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .form-group input, 
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    background: #1e1e1e;
+    border: 1px solid #3c3c3c;
+    border-radius: 3px;
+    color: #e0e0e0;
+    font-size: 14px;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+  }
+  .form-group input:focus, 
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: #4ec9b0;
+  }
+
+  .section-title {
+    font-size: 14px;
+    color: #4ec9b0;
+    margin: 20px 0 15px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #3c3c3c;
+  }
+
+  /* ===== Список устройств в партии ===== */
+  .devices-list {
+    background: #1e1e1e;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .device-list-item {
+    padding: 10px 15px;
+    border-bottom: 1px solid #3c3c3c;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .device-list-item:last-child { border-bottom: none; }
+  .device-list-item:hover { background: #2a2d2e; }
+  .device-info {
+    flex: 1;
+  }
+  .device-serial {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .device-model {
+    font-size: 12px;
+    color: #888;
+  }
+  .device-remove {
+    background: none;
+    border: none;
+    color: #f48771;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+  }
+  .device-remove:hover { color: #ff6b6b; }
+
+  .add-device-btn {
+    width: 100%;
+    padding: 10px;
+    background: #094771;
+    border: 1px dashed #0e639c;
+    border-radius: 4px;
+    color: #9cdcfe;
+    cursor: pointer;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .add-device-btn:hover {
+    background: #0e639c;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== БОКОВОЕ МЕНЮ ===== -->
+<aside class="sidebar">
+  <div class="logo">
+    TestBench
+    <small>Система испытаний ТМС</small>
+  </div>
+  <nav class="menu">
+    <div class="menu-item active" onclick="showPage('batch', this)">
+      <span class="icon">📦</span>Партия
+    </div>
+    <div class="menu-item" onclick="showPage('oven', this)">
+      <span class="icon">🔥</span>Печь
+    </div>
+    <div class="menu-item" onclick="showPage('history', this)">
+      <span class="icon">📋</span>История
+    </div>
+    <div class="menu-item" onclick="showPage('reports', this)">
+      <span class="icon">📄</span>Отчёты
+    </div>
+    <div class="menu-item" onclick="showPage('settings', this)">
+      <span class="icon">⚙️</span>Настройки
+    </div>
+  </nav>
+</aside>
+
+<!-- ===== ОСНОВНАЯ ОБЛАСТЬ ===== -->
+<div class="main">
+
+  <!-- Верхняя панель -->
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Партия #2026-123</div>
+    <div class="status-block">
+      <div class="status-indicator">
+        <span class="dot"></span>
+        Modbus: подключено
+      </div>
+      <div class="status-indicator">
+        <span class="dot"></span>
+        Печь: активна
+      </div>
+      <button class="btn btn-success" onclick="openNewBatchModal()">➕ Новая партия</button>
+      <button class="btn btn-stop">⛔ Аварийный стоп</button>
+    </div>
+  </div>
+
+  <!-- Контент -->
+  <div class="content">
+
+    <!-- Страница 1: Партия -->
+    <div class="page active" id="batch">
+      
+      <!-- Панель управления партией -->
+      <div class="batch-header">
+        <div class="batch-info">
+          <h2>Партия #2026-123</h2>
+          <p>Начало: 04.12.2026 14:30 · Оператор: Иванов И.И.</p>
+        </div>
+        <div class="batch-stats">
+          <div class="stat-item">
+            <div class="stat-value">8</div>
+            <div class="stat-label">Устройств</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">3</div>
+            <div class="stat-label">Завершено</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">2</div>
+            <div class="stat-label">В работе</div>
+          </div>
+        </div>
+        <div class="oven-control">
+          <div class="oven-temp">75°C</div>
+          <div class="oven-target">Цель: 75°C</div>
+          <div class="oven-status">● Стабилизация</div>
+        </div>
+      </div>
+
+      <!-- Матрица устройств -->
+      <div class="devices-grid">
+        
+        <!-- Устройство 1 - Завершено успешно -->
+        <div class="device-card" onclick="selectDevice(1)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-001</div>
+            <div class="device-status status-pass">PASS</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 2 - В процессе -->
+        <div class="device-card selected" onclick="selectDevice(2)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-002</div>
+            <div class="device-status status-running">ТЕСТ</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon running">●</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 65%"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 3 - Ожидание -->
+        <div class="device-card" onclick="selectDevice(3)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-003</div>
+            <div class="device-status status-waiting">ОЖИДАНИЕ</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 4 - Ошибка -->
+        <div class="device-card" onclick="selectDevice(4)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-004</div>
+            <div class="device-status status-fail">FAIL</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon fail">✗</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 25%; background: #f48771;"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 5 - Завершено -->
+        <div class="device-card" onclick="selectDevice(5)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-005</div>
+            <div class="device-status status-pass">PASS</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 6 - В процессе -->
+        <div class="device-card" onclick="selectDevice(6)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-006</div>
+            <div class="device-status status-running">ТЕСТ</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon running">●</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 40%"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 7 - Ожидание -->
+        <div class="device-card" onclick="selectDevice(7)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-007</div>
+            <div class="device-status status-waiting">ОЖИДАНИЕ</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon waiting">○</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Устройство 8 - Завершено -->
+        <div class="device-card" onclick="selectDevice(8)">
+          <div class="device-header">
+            <div class="device-name">ТМС-2026-008</div>
+            <div class="device-status status-pass">PASS</div>
+          </div>
+          <div class="device-tests">
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Температура</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Вибрация</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Давление</span>
+            </div>
+            <div class="test-item">
+              <div class="test-icon pass">✓</div>
+              <span>Изоляция</span>
+            </div>
+          </div>
+          <div class="device-progress">
+            <div class="device-progress-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Детали выбранного устройства -->
+      <div class="device-details" id="deviceDetails">
+        <div class="details-header">
+          <div class="details-title">ТМС-2026-002 · Модель: ТМС-200</div>
+          <div>
+            <button class="btn btn-secondary">📄 Отчёт</button>
+            <button class="btn btn-primary">🔄 Перезапустить тест</button>
+          </div>
+        </div>
+
+        <div class="test-timeline">
+          <div class="timeline-item">
+            <div class="timeline-temp">20°C</div>
+            <div class="timeline-tests">
+              <div class="timeline-test pass">✓ Температура</div>
+              <div class="timeline-test pass">✓ Вибрация</div>
+              <div class="timeline-test pass">✓ Давление (5 точек)</div>
+              <div class="timeline-test pass">✓ Изоляция</div>
+            </div>
+            <div class="timeline-status">Завершено</div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-temp">75°C</div>
+            <div class="timeline-tests">
+              <div class="timeline-test pass">✓ Температура</div>
+              <div class="timeline-test pass">✓ Вибрация</div>
+              <div class="timeline-test running">● Давление (3/5)</div>
+              <div class="timeline-test waiting">○ Изоляция</div>
+            </div>
+            <div class="timeline-status">В процессе</div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-temp">100°C</div>
+            <div class="timeline-tests">
+              <div class="timeline-test waiting">○ Температура</div>
+              <div class="timeline-test waiting">○ Вибрация</div>
+              <div class="timeline-test waiting">○ Давление</div>
+              <div class="timeline-test waiting">○ Изоляция</div>
+            </div>
+            <div class="timeline-status">Ожидание</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Страница 2: Печь -->
+    <div class="page" id="oven">
+      <h2 style="margin-bottom: 20px;">Управление печью</h2>
+      <p style="color: #888;">Здесь будет управление температурой печи, графики нагрева, профили.</p>
+    </div>
+
+    <!-- Страница 3: История -->
+    <div class="page" id="history">
+      <h2 style="margin-bottom: 20px;">История партий</h2>
+      <p style="color: #888;">Список всех завершённых партий с результатами.</p>
+    </div>
+
+    <!-- Страница 4: Отчёты -->
+    <div class="page" id="reports">
+      <h2 style="margin-bottom: 20px;">Отчёты</h2>
+      <p style="color: #888;">Формирование отчётов по устройствам и партиям.</p>
+    </div>
+
+    <!-- Страница 5: Настройки -->
+    <div class="page" id="settings">
+      <h2 style="margin-bottom: 20px;">Настройки</h2>
+      <p style="color: #888;">Настройки подключения, порогов, профилей тестов.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== МОДАЛЬНОЕ ОКНО: НОВАЯ ПАРТИЯ ===== -->
+<div class="modal-overlay" id="newBatchModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>➕ Новая партия</h2>
+      <button class="modal-close" onclick="closeNewBatchModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      
+      <div class="section-title">Информация о партии</div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label>Номер партии *</label>
+          <input type="text" id="batchNumber" placeholder="Авто: 2026-124" value="2026-124">
+        </div>
+        <div class="form-group">
+          <label>Оператор *</label>
+          <input type="text" id="operatorName" placeholder="ФИО оператора" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Комментарий</label>
+        <textarea id="batchComment" placeholder="Дополнительная информация о партии..."></textarea>
+      </div>
+
+      <div class="section-title">Устройства в партии (макс. 10)</div>
+      
+      <div class="devices-list" id="devicesList">
+        <div class="device-list-item">
+          <div class="device-info">
+            <div class="device-serial">ТМС-2026-009</div>
+            <div class="device-model">Модель: ТМС-200 · Номинал: 100 бар</div>
+          </div>
+          <button class="device-remove" onclick="removeDevice(this)">&times;</button>
+        </div>
+        <div class="device-list-item">
+          <div class="device-info">
+            <div class="device-serial">ТМС-2026-010</div>
+            <div class="device-model">Модель: ТМС-300 · Номинал: 250 бар</div>
+          </div>
+          <button class="device-remove" onclick="removeDevice(this)">&times;</button>
+        </div>
+      </div>
+
+      <button class="add-device-btn" onclick="addDevice()">+ Добавить устройство</button>
+
+      <div class="section-title">Профиль тестирования</div>
+      
+      <div class="form-group">
+        <label>Температурный профиль</label>
+        <select id="tempProfile">
+          <option value="standard">Стандартный (20°C → 75°C → 100°C)</option>
+          <option value="extended">Расширенный (20°C → 50°C → 75°C → 100°C)</option>
+          <option value="custom">Пользовательский</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Тесты для выполнения</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" checked> Температура
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" checked> Вибрация
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" checked> Давление
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" checked> Изоляция
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox"> Связь с помехами
+          </label>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeNewBatchModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="createBatch()">🚀 Создать партию</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Переключение страниц =====
+function showPage(pageId, menuItem) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+  menuItem.classList.add('active');
+  document.getElementById('pageTitle').textContent = menuItem.textContent.trim();
+}
+
+// ===== Выбор устройства =====
+function selectDevice(deviceId) {
+  document.querySelectorAll('.device-card').forEach(card => {
+    card.classList.remove('selected');
+  });
+  event.currentTarget.classList.add('selected');
+  
+  // Здесь можно загрузить детали устройства через API
+  console.log('Выбрано устройство:', deviceId);
+}
+
+// ===== Модальное окно =====
+function openNewBatchModal() {
+  document.getElementById('newBatchModal').classList.add('active');
+}
+
+function closeNewBatchModal() {
+  document.getElementById('newBatchModal').classList.remove('active');
+}
+
+// ===== Управление устройствами в партии =====
+function addDevice() {
+  const serial = prompt('Введите серийный номер устройства:');
+  if (serial) {
+    const model = prompt('Введите модель (ТМС-100, ТМС-200, ТМС-300):') || 'ТМС-200';
+    const nominal = prompt('Введите номинал (бар):') || '100';
+    
+    const devicesList = document.getElementById('devicesList');
+    const newItem = document.createElement('div');
+    newItem.className = 'device-list-item';
+    newItem.innerHTML = `
+      <div class="device-info">
+        <div class="device-serial">${serial}</div>
+        <div class="device-model">Модель: ${model} · Номинал: ${nominal} бар</div>
+      </div>
+      <button class="device-remove" onclick="removeDevice(this)">&times;</button>
+    `;
+    devicesList.appendChild(newItem);
+  }
+}
+
+function removeDevice(button) {
+  if (confirm('Удалить устройство из партии?')) {
+    button.parentElement.remove();
+  }
+}
+
+// ===== Создание партии =====
+function createBatch() {
+  const batchData = {
+    batchNumber: document.getElementById('batchNumber').value,
+    operator: document.getElementById('operatorName').value,
+    comment: document.getElementById('batchComment').value,
+    tempProfile: document.getElementById('tempProfile').value,
+    devices: [] // Здесь собрать данные из списка
+  };
+
+  if (!batchData.operator) {
+    alert('Укажите имя оператора');
+    return;
+  }
+
+  console.log('📤 Создание партии:', batchData);
+  alert('Партия создана!\n\n(Это заглушка — серверная часть ещё не реализована)');
+  closeNewBatchModal();
+}
+
+// Закрытие модального окна по клику на overlay
+document.getElementById('newBatchModal').addEventListener('click', (e) => {
+  if (e.target.id === 'newBatchModal') {
+    closeNewBatchModal();
+  }
+});
+</script>
+
+</body>
+</html>
